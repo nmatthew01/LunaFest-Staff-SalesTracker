@@ -253,11 +253,12 @@ window.SUPABASE_CONFIG = {
 };
 </script>
 <script>
-const KEY = 'salesTrackerLive1';
+const KEY = 'salesTrackerLive2'; // bumped version key so old cached localStorage is ignored
 const defaults = {
   me: null, goal: 5000000, best: 0,
   cust: {id:'c1', num:1, name:'Customer 1', disc:0, src:'', kind:'', n:0},
   accounts: [],
+  pendingAccounts: [],
   products: [
     {id:'bg', name:'Boardgame', emoji:'🎲', price:40000},
     {id:'mb', name:'Moonball', emoji:'🌕', price:70000},
@@ -272,6 +273,7 @@ const defaults = {
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = Math.random()*16|0; return (c==='x' ? r : (r&3|8)).toString(16); }));
 let S = JSON.parse(JSON.stringify(defaults));
 try { const raw = localStorage.getItem(KEY); if (raw) S = Object.assign(S, JSON.parse(raw)); } catch(e){}
+S.pendingAccounts = S.pendingAccounts || [];
 defaults.products.forEach(d => { if (!S.products.some(p => p.id === d.id)) S.products.push(Object.assign({}, d)); });
 S.products.forEach(p => {
   const d = defaults.products.find(x => x.id === p.id);
@@ -544,32 +546,50 @@ async function syncNow(){
       q(sb.from('members').select('name')),
       q(sb.from('settings').select('*').eq('key', 'app'))
     ]);
+    // 1. Pull sales: Supabase wins for synced rows; unsynced local rows stay
     const rem = new Map(sales.map(r => [r.id, fromRow(r)]));
     S.log = S.log.filter(e => e.synced === false || rem.has(e.id));
     const loc = new Map(S.log.map(e => [e.id, e]));
     rem.forEach((r, id) => { const l = loc.get(id); if (!l) S.log.push(r); else if (l.synced !== false) Object.assign(l, r); });
     S.log.sort((a, b) => b.t - a.t);
+
+    // 2. Pull customers: remove synced customers deleted in Supabase
+    const remCustIds = new Set(custs.map(r => r.id));
+    Object.keys(S.custs).forEach(id => { if (S.custs[id].sync !== false && !remCustIds.has(id)) delete S.custs[id]; });
     custs.forEach(r => { const l = S.custs[r.id]; if (!l || l.sync !== false) S.custs[r.id] = {name:r.name, disc:Number(r.discount_pct), src:r.reward_source || '', kind:r.reward_kind || '', n:r.reward_n || 0, sync:true}; });
-    mems.forEach(m => { if (!S.accounts.includes(m.name)) S.accounts.push(m.name); });
+
+    // 3. Pull members: Supabase is source of truth (never re-upload deleted members)
+    const remoteNames = mems.map(m => m.name);
+    const pending = S.pendingAccounts.filter(n => !remoteNames.includes(n));
+    S.accounts = [...remoteNames, ...pending];
+    if (S.me && !S.accounts.includes(S.me)) S.me = null;
+
+    // 4. Pull settings
     const set = sets[0] && sets[0].value;
     if (set && !S.setDirty){
       if (set.goal != null) S.goal = set.goal;
       Object.entries(set.prices || {}).forEach(([id, v]) => { const p = prod(id); if (p && !p.kind) p.price = v; });
     }
+
+    // 5. Push only new/unsynced local changes
     const dl = S.log.filter(e => e.synced === false);
     if (dl.length) await q(sb.from('sales').upsert(dl.map(toRow)));
     const dc = Object.entries(S.custs).filter(([, c]) => c.sync === false);
     if (dc.length) await q(sb.from('customers').upsert(dc.map(([id, c]) => ({id, name:c.name, discount_pct:c.disc, reward_source:c.src, reward_kind:c.kind, reward_n:c.n, updated_at:new Date().toISOString()}))));
-    if (S.accounts.length) await q(sb.from('members').upsert(S.accounts.map(name => ({name}))));
+    if (pending.length){
+      await q(sb.from('members').upsert(pending.map(name => ({name}))));
+      S.pendingAccounts = [];
+    }
     if (S.setDirty || !set){
       const prices = {}; S.products.filter(p => !p.kind).forEach(p => prices[p.id] = p.price);
       await q(sb.from('settings').upsert({key:'app', value:{goal:S.goal, prices}, updated_at:new Date().toISOString()}));
       S.setDirty = false;
     }
+
     dl.forEach(e => e.synced = true); dc.forEach(([, c]) => c.sync = true);
     persist();
     if (!(document.activeElement && document.activeElement.tagName === 'INPUT')){ buildCols(); $('goal').value = dot(S.goal); }
-    if (S.me) render(); else renderLogin();
+    show();
     sbStatus('Supabase synced · ' + fmtTime(Date.now()));
   } catch(err){
     const m = String((err && err.message) || err);
@@ -591,7 +611,10 @@ function addMember(){
   const n = $('newname').value.trim().replace(/\s+/g,' ');
   if (!n) return;
   const ex = S.accounts.find(a => a.toLowerCase() === n.toLowerCase());
-  if (!ex) S.accounts.push(n);
+  if (!ex){
+    S.accounts.push(n);
+    if (!S.pendingAccounts.includes(n)) S.pendingAccounts.push(n);
+  }
   $('newname').value = ''; login(ex || n);
 }
 $('addbtn').addEventListener('click', addMember);
@@ -625,14 +648,17 @@ $('reset').addEventListener('click', async () => {
   if (b.dataset.arm){
     S.log = [];
     S.custs = {};
+    S.accounts = [];
+    S.pendingAccounts = [];
+    S.me = null;
     S.cust = {id:uid(), num:1, name:'Customer 1', disc:0, src:'', kind:'', n:0};
-    syncCust(); $('msb').value = '';
     if (sbOn){
       await sb.from('sales').delete().neq('id','');
       await sb.from('customers').delete().neq('id','');
+      await sb.from('members').delete().neq('name','');
     }
     delete b.dataset.arm; b.textContent='Reset all';
-    save(); render(); toast('Reset complete · back to Customer 1');
+    persist(); show(); toast('Reset complete · all data cleared');
   } else {
     b.dataset.arm = 1; b.textContent = 'Tap again to confirm';
     setTimeout(()=>{ delete b.dataset.arm; b.textContent='Reset all'; }, 3000);
