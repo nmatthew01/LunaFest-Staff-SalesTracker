@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Team Sales Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#1b1f25; --surface:#242a32; --line:#3a414c; --track:#4b4236; --ink:#f3e3c9; --soft:#b5a690;
+  --accent:#d9622b; --plus:#c8431c; --minus:#6e4b2c; --fill:#b9722c; --log:#192334; --bad:#ff8f78; --btn:#b88a4a;
+  --toastbg:#f3e3c9; --toastfg:#1b1f25; --r:10px; --rs:8px;
+  color-scheme:dark; box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Roboto Condensed","Arial Narrow",system-ui,sans-serif;font-size:16px;line-height:1.35;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;display:flex;justify-content:center}
+button,input{font-family:inherit;font-size:inherit;color:inherit}
+.hide{display:none!important}
+.app{width:100%;max-width:480px;padding:14px 14px 32px}
+h2{margin:22px 2px 8px;font-size:18px;font-weight:700;letter-spacing:.03em;text-transform:uppercase}
+
+/* login */
+.login h1{font-size:28px;line-height:1.15;font-weight:700;margin:20px 0 6px}
+.login p{margin:0 0 18px;color:var(--soft)}
+.accts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.acct{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px 12px;display:flex;flex-direction:column;align-items:center;gap:8px;cursor:pointer;text-align:center}
+.acct:active{background:var(--bg)}
+.acct b{font-size:18px;font-weight:700}
+.acct small{color:var(--soft);font-size:14px}
+.av{width:44px;height:44px;border-radius:50%;border:2px solid #f2c14e;background:#f2c14e!important;color:#1b1f25!important;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:20px;flex:none}
+.av.sm{width:40px;height:40px;font-size:18px}
+.addrow{display:flex;gap:8px;margin-top:14px}
+.addrow input{flex:1;min-width:0;padding:11px 12px;border-radius:var(--rs);border:1px solid var(--line);background:var(--surface)}
+.addrow button{border:0;border-radius:var(--rs);padding:0 18px;background:var(--plus);color:#fff;font-weight:700;cursor:pointer}
+
+/* goal + hero */
+.goalbar{position:relative;height:36px;border-radius:var(--r);background:var(--track);overflow:hidden}
+.goalbar i{position:absolute;inset:0 auto 0 0;width:0;background:var(--fill);transition:width .4s}
+.goalbar span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;letter-spacing:.02em;text-transform:uppercase;white-space:nowrap}
+.goaledit{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:8px;font-size:14px;color:var(--soft)}
+.goaledit input{width:140px;text-align:right;font-weight:700;background:var(--surface);border:1px solid var(--line);border-radius:var(--rs);padding:6px 10px}
+.goaledit input:focus,.price:focus{outline:2px solid var(--accent)}
+.hero{display:flex;align-items:center;gap:12px;margin:14px 0 4px}
+.ring{position:relative;width:92px;height:92px;flex:none}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.rt{stroke:var(--track)}.ra{stroke:var(--accent);transition:stroke-dasharray .5s}
+.ring b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:700}
+.hs{flex:1;min-width:0;background:#1c2a44;border:1px solid #2e3f5f;border-radius:var(--r);padding:10px 6px;text-align:center}
+.hs.wide{flex:1.6}
+.hs small{display:block;font-size:14px;color:var(--soft);text-transform:uppercase;letter-spacing:.05em}
+.hs b{font-size:22px;font-weight:700;line-height:1.2;color:#f0d6a8;white-space:nowrap}
+.top{display:flex;align-items:center;gap:10px;margin-top:14px}
+.top .t{flex:1;min-width:0;line-height:1.15}
+.top .t span{display:block;font-size:15px;color:var(--soft)}
+.top .t b{font-size:22px;font-weight:700}
+.sw{border:1px solid var(--line);background:var(--surface);border-radius:var(--rs);padding:7px 14px;font-weight:500;cursor:pointer}
+
+/* product menu */
+.menu{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.item{flex:0 0 calc((100% - 16px)/3);display:flex;flex-direction:column;gap:6px;padding:8px;background:#3a2a20;border:1px solid #b0552b;border-radius:var(--r);min-width:0}
+.nm{font-weight:700;font-size:15px;line-height:1.15;min-height:42px;display:flex;align-items:center;padding:3px 7px;border-radius:6px;color:#1b1f25;background:#f2c14e}
+.price{width:100%;border:1px solid rgba(255,255,255,.14);border-radius:6px;background:rgba(0,0,0,.18);font-weight:500;font-size:15px;padding:2px 6px;text-align:left}
+.em{height:56px;display:flex;align-items:center;justify-content:center;font-size:42px;line-height:1}
+.sold,.team{text-align:center;font-weight:700;font-size:13px;letter-spacing:.02em;text-transform:uppercase;color:#f0d6a8}
+.btns{display:flex;gap:6px}
+.btn{flex:1;height:40px;border:0;border-radius:8px;background:var(--plus);color:#fff;font-weight:700;font-size:24px;line-height:1;cursor:pointer;touch-action:manipulation}
+.btn:active{filter:brightness(.88)}
+.btn.minus{background:var(--minus);color:var(--ink);font-size:22px}
+
+/* collapsible */
+details.card{margin-top:10px;padding:0 14px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r)}
+details.card summary{list-style:none;cursor:pointer;padding:12px 0;font-weight:700;font-size:17px;display:flex;justify-content:space-between;align-items:center}
+details.card summary::-webkit-details-marker{display:none}
+details.card summary::after{content:"▾";color:var(--soft);transition:transform .2s}
+details.card[open] summary::after{transform:rotate(180deg)}
+details.card .in{padding-bottom:14px}
+.kv{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.kv div{background:var(--bg);border-radius:var(--rs);padding:9px 11px}
+.kv small{display:block;color:var(--soft);font-size:14px}
+.kv b{font-size:19px;font-weight:700}
+.tbl{width:100%;border-collapse:collapse;font-size:16px}
+.tbl th{font-size:14px;color:var(--soft);text-align:right;font-weight:500;padding:4px 0}
+.tbl th:first-child,.tbl td:first-child{text-align:left}
+.tbl td{text-align:right;padding:9px 0;border-top:1px solid var(--line)}
+.note{font-size:15px;color:var(--soft);margin:10px 0 0}
+
+/* sales log */
+.seg{display:flex;gap:6px;margin-bottom:8px}
+.seg button{border:1px solid var(--line);background:var(--surface);border-radius:var(--rs);padding:5px 14px;font-weight:500;cursor:pointer;color:var(--soft)}
+.seg button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.logbox{background:var(--log);border-radius:var(--r);padding:4px 6px;max-height:280px;overflow-y:auto}
+.empty{padding:14px 0;text-align:center;color:var(--soft)}
+.foot{display:flex;justify-content:space-between;align-items:center;margin-top:16px;font-size:14px;color:var(--soft)}
+.foot button{background:none;border:0;color:var(--soft);text-decoration:underline;cursor:pointer;padding:0}
+.sb-stat{font-size:13px}
+.sb-stat.bad{color:var(--bad);font-weight:700}
+
+/* demo sheet */
+.sheet{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center}
+.sheet-in{background:var(--surface);width:100%;max-width:480px;max-height:92%;overflow-y:auto;border-radius:14px 14px 0 0;padding:16px 14px calc(16px + env(safe-area-inset-bottom,0px))}
+.sheet-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.sheet-top b{font-size:20px;font-weight:700}
+.sbtns{display:flex;gap:6px}
+#sheet-sell{background:var(--plus);border-color:var(--plus);color:#fff}
+.sheet-top button{border:1px solid var(--line);background:var(--bg);border-radius:var(--rs);padding:6px 14px;font-weight:500;cursor:pointer}
+.bstart{font-size:15px;color:var(--soft);margin-bottom:8px;display:flex;gap:5px;align-items:center;min-height:20px}
+.bgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.tile{position:relative;aspect-ratio:1;background:var(--bg);border-radius:var(--rs)}
+.tile.up{background:color-mix(in srgb,var(--accent) 24%,var(--bg))}
+.tile.dn{background:color-mix(in srgb,var(--bad) 20%,var(--bg))}
+.tile.end{background:color-mix(in srgb,var(--accent) 42%,var(--bg))}
+.tile small{position:absolute;top:3px;left:6px;font-size:13px;font-weight:700;color:var(--soft)}
+.tile i{position:absolute;bottom:2px;right:6px;font-style:normal;font-size:13px;font-weight:700}
+.tile.up i{color:var(--accent)}.tile.dn i{color:var(--bad)}
+.tk{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:3px}
+u.you,u.bot{display:inline-block;width:14px;height:14px;border-radius:50%;border:2px solid var(--surface);text-decoration:none}
+u.you{background:var(--accent)}u.bot{background:var(--btn)}
+.bigbtn{width:100%;margin-top:12px;border:0;border-radius:var(--rs);background:var(--plus);color:#fff;font-weight:700;font-size:18px;padding:12px;cursor:pointer}
+.bigbtn:active{filter:brightness(.88)}
+#cv{width:100%;display:block;border-radius:var(--rs);background:var(--bg);touch-action:none;cursor:pointer}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);background:var(--toastbg);color:var(--toastfg);padding:9px 14px;border-radius:var(--rs);font-size:15px;font-weight:500;opacity:0;transition:.25s;pointer-events:none;z-index:50;max-width:90%;text-align:center}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+
+.dn{font-size:13px;color:var(--accent);font-weight:700;text-align:center}.dn:empty{display:none}
+.cust{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px}
+.crow{display:flex;gap:8px;margin-bottom:10px}
+.crow input{flex:1;min-width:0;background:var(--bg);border:1px solid var(--line);border-radius:var(--rs);padding:9px 10px;font-weight:700}
+.crow input:focus{outline:2px solid var(--accent)}
+#csrc{font-size:16px}
+.clr{margin-top:10px;background:none;border:0;color:var(--soft);text-decoration:underline;cursor:pointer;padding:0;font-size:14px}
+.offer{background:#3a2a20;border:1px solid #b0552b;border-radius:var(--r);padding:10px;margin-bottom:8px}
+.oh{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.oh .em{width:44px;height:44px;font-size:30px;flex:none}
+.oh .nm{min-height:0;font-size:17px}
+.ot{display:block;color:var(--soft);font-size:14px;margin-bottom:4px}
+.orow{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid rgba(255,255,255,.1)}
+.otxt{flex:1;min-width:0}.otxt b{font-size:16px}.otxt small{display:block;color:var(--soft);font-size:14px}
+.ocnt{font-size:14px;color:var(--soft);white-space:nowrap}.ocnt b{font-size:20px;color:#f0d6a8}
+.orow .btns{flex:none}.orow .btn{flex:none;width:44px}
+.lbl{font-size:13px;color:var(--soft);margin-top:8px}
+.tiers{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.tier{border:1px solid var(--line);background:var(--bg);border-radius:var(--rs);padding:7px 11px;font-weight:700;min-width:46px;cursor:pointer}
+.tier.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.msb{width:100%;margin-top:6px;background:var(--bg);border:1px solid var(--line);border-radius:var(--rs);padding:8px 10px}
+.msb:focus{outline:2px solid var(--accent)}
+.lw{overflow-x:auto}
+.ltbl{width:100%;min-width:440px;border-collapse:collapse;font-size:14px}
+.ltbl th{text-align:left;font-size:13px;font-weight:500;color:var(--soft);padding:6px}
+.ltbl td{padding:7px 6px;border-top:1px solid rgba(255,255,255,.08);vertical-align:top}
+.ltbl small{display:block;color:var(--soft);font-size:12px}
+.ltbl .ok{color:var(--accent);font-weight:700}.ltbl .bad{color:var(--bad);font-weight:700}
+.btn:disabled{opacity:.3;cursor:not-allowed;filter:none}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <section class="login hide" id="login">
+    <h1>Who’s selling today?</h1>
+    <p>Pick your account so your sales are logged under your name.</p>
+    <div class="accts" id="accts"></div>
+    <div class="addrow">
+      <input id="newname" maxlength="20" placeholder="Add a new member" aria-label="New member name">
+      <button id="addbtn">Add</button>
+    </div>
+    <p class="note sb-stat" id="sb-login-stat" style="margin-top:16px"></p>
+  </section>
+
+  <section id="main" class="hide">
+    <div class="goalbar"><i id="gfill"></i><span id="gtext"></span></div>
+    <div class="goaledit"><label for="goal">Set omzet goal (Rp)</label><input id="goal" type="text" inputmode="numeric"></div>
+
+    <div class="hero">
+      <div class="ring">
+        <svg viewBox="0 0 100 100" aria-hidden="true">
+          <circle class="rt" cx="50" cy="50" r="42" fill="none" stroke-width="10"/>
+          <circle class="ra" id="rarc" cx="50" cy="50" r="42" fill="none" stroke-width="10" pathLength="100" stroke-dasharray="0 100"/>
+        </svg>
+        <b id="pct">0%</b>
+      </div>
+      <div class="hs wide"><small>Omzet</small><b id="omzet">Rp0</b></div>
+      <div class="hs"><small>Sales</small><b id="sales">0</b></div>
+    </div>
+
+    <div class="top">
+      <div id="meav"></div>
+      <div class="t"><span>Welcome,</span><b id="mename"></b></div>
+      <button class="sw" id="switch">Switch</button>
+    </div>
+
+    <h2>Current customer</h2>
+    <div class="cust">
+      <div class="crow"><input id="cname" maxlength="24" aria-label="Customer name"><button class="sw" id="cnext">Next customer</button></div>
+      <div class="kv">
+        <div><small>Active discount</small><b id="cdisc">0%</b></div>
+        <div><small>Reward from</small><b id="csrc">None</b></div>
+        <div><small>Purchase total</small><b id="ctotal">Rp0</b></div>
+        <div><small>Discount given</small><b id="csaved">Rp0</b></div>
+      </div>
+      <p class="note" style="margin:8px 0 0">The discount applies to the customer's whole product total. Game entries are never discounted. Next customer clears the reward and the game offer selections.</p>
+      <button class="clr" id="cclear">Clear discount</button>
+    </div>
+
+    <h2>Product menu</h2>
+    <div class="menu" id="cols"></div>
+
+    <h2>Game offers</h2>
+    <p class="note" style="margin:0 2px 8px">Maximum discount is 20%. Moonshine bypasses the limit. Game entries are never discounted.</p>
+    <div id="offers"></div>
+
+    <details class="card"><summary>My performance</summary><div class="in" id="d-me"></div></details>
+    <details class="card"><summary>Product breakdown</summary><div class="in" id="d-prod"></div></details>
+    <details class="card"><summary>Goal insights</summary><div class="in" id="d-goal"></div></details>
+
+    <h2>Sales log</h2>
+    <div class="seg"><button class="on" data-f="all">All</button><button data-f="mine">Mine</button></div>
+    <div class="logbox" id="logbox"></div>
+
+    <div class="foot">
+      <span class="sb-stat" id="sb-stat">Connecting to Supabase…</span>
+      <button id="reset">Reset all</button>
+    </div>
+  </section>
+</div>
+
+<div class="sheet hide" id="sheet">
+  <div class="sheet-in">
+    <div class="sheet-top"><b id="sheet-title"></b><span class="sbtns"><button id="sheet-sell">+ Log play</button><button id="sheet-x">Close</button></span></div>
+    <div id="g-board">
+      <p class="note" style="margin:0 0 10px">You vs the bot. Boosts push you ahead, craters throw you back. First to the moon wins.</p>
+      <div class="bstart" id="bstart"></div>
+      <div class="bgrid" id="bgrid"></div>
+      <p class="note" id="bmsg"></p>
+      <button class="bigbtn" id="broll">Roll dice</button>
+    </div>
+    <div id="g-bounce" class="hide">
+      <p class="note" style="margin:0 0 10px">Tap the ball to keep it in the air. Where you tap steers it.</p>
+      <canvas id="cv" width="360" height="420" aria-label="Moonball bounce game"></canvas>
+      <p class="note" id="bbest"></p>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+window.SUPABASE_CONFIG = {
+  url: "https://qsryfkbxipycksyrpilz.supabase.co",
+  anonKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFzcnlma2J4aXB5Y2tzeXJwaWx6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY4NjIxNTcsImV4cCI6MjExMjQzODE1N30.t-TJDvTNQIRhcx44euWx45KYEgKdPtIXnHIj8uq4rK0"
+};
+</script>
+<script>
+const KEY = 'salesTrackerLive1';
+const defaults = {
+  me: null, goal: 5000000, best: 0,
+  cust: {id:'c1', num:1, name:'Customer 1', disc:0, src:'', kind:'', n:0},
+  accounts: [],
+  products: [
+    {id:'bg', name:'Boardgame', emoji:'🎲', price:40000},
+    {id:'mb', name:'Moonball', emoji:'🌕', price:70000},
+    {id:'bb', name:'Moonball Bounceback', emoji:'🏀', price:140000},
+    {id:'bs', name:'Boardgame (solo)', emoji:'♟️', price:10000, kind:'offer', demo:'board'},
+    {id:'bf', name:'Boardgame (with friend)', emoji:'♟️', price:10000, paid:8000, units:2, dnote:20, kind:'offer', demo:'board'},
+    {id:'mg', name:'Moonball game', emoji:'🌙', price:15000, kind:'offer', demo:'bounce'},
+    {id:'ms', name:'Moonshine entry', emoji:'✨', price:10000, kind:'offer', demo:'bounce'}
+  ],
+  log: []
+};
+const uid = () => (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = Math.random()*16|0; return (c==='x' ? r : (r&3|8)).toString(16); }));
+let S = JSON.parse(JSON.stringify(defaults));
+try { const raw = localStorage.getItem(KEY); if (raw) S = Object.assign(S, JSON.parse(raw)); } catch(e){}
+defaults.products.forEach(d => { if (!S.products.some(p => p.id === d.id)) S.products.push(Object.assign({}, d)); });
+S.products.forEach(p => {
+  const d = defaults.products.find(x => x.id === p.id);
+  if (d){ p.demo = d.demo; p.kind = d.kind; p.units = d.units; p.paid = d.paid; p.dnote = d.dnote; if (d.kind === 'offer') p.price = d.price; }
+  else p.kind = 'legacy';
+});
+S.cust.id = String(S.cust.id); S.cust.num = S.cust.num || (Number(S.cust.id.replace(/\D/g,'')) || 1);
+S.custs = S.custs || {};
+S.log.forEach(e => { if (!e.id){ e.id = uid(); e.synced = false; } if (e.cid != null) e.cid = String(e.cid); });
+let sb = null, sbOn = false, sbBusy = false, sbTimer = null, sbPoll = null;
+function persist(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} }
+function regCust(){
+  const c = S.cust, o = S.custs[c.id], f = x => JSON.stringify([x.name, x.disc, x.src, x.kind, x.n]);
+  if (!o || f(o) !== f(c)) S.custs[c.id] = {name:c.name, disc:c.disc, src:c.src, kind:c.kind, n:c.n, sync:false};
+}
+function save(){ regCust(); persist(); queueSync(); }
+regCust();
+
+const $ = id => document.getElementById(id);
+const num = v => Number(String(v).replace(/\D/g,'')) || 0;
+const dot = n => Math.round(n).toLocaleString('id-ID');
+const rp = n => 'Rp' + dot(n);
+const short = n => n >= 1e6 ? 'Rp' + (n/1e6).toFixed(n%1e6?1:0).replace('.',',') + ' jt' : rp(n);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const hue = n => { let h=0; for (const c of n) h=(h*31+c.charCodeAt(0))%360; return h; };
+const avatar = (n, cls='') => `<div class="av ${cls}" style="background:hsl(${hue(n)} 40% 40%)">${esc(n.trim().charAt(0).toUpperCase())}</div>`;
+const fmtTime = t => new Date(t).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}).replace('.',':');
+const prod = id => S.products.find(p => p.id === id);
+
+let tt;
+function toast(msg, ms = 1800){ const t=$('toast'); t.textContent=msg; t.classList.add('on'); clearTimeout(tt); tt=setTimeout(()=>t.classList.remove('on'), ms); }
+
+const amt = e => e.d * (e.paid ?? e.price);
+const custPct = cid => (S.custs[cid] || {}).disc || 0;
+const isOffer = e => (prod(e.pid) || {}).kind === 'offer';
+const legacyCut = e => (e.paid ?? e.price) < e.price;
+const eff = e => (isOffer(e) || legacyCut(e)) ? amt(e) : amt(e) * (1 - custPct(e.cid) / 100);
+const pctOf = e => (isOffer(e) || legacyCut(e)) ? (e.disc || 0) : custPct(e.cid);
+function stats(who){
+  const r = {u:0, r:0, sales:0, wrong:0};
+  S.log.forEach(e => { if (who && e.member !== who) return; r.u += e.d; r.r += eff(e); e.d>0 ? r.sales++ : r.wrong++; });
+  return r;
+}
+const soldBy = (pid, who) => S.log.reduce((a,e)=> a + (e.pid===pid && (!who || e.member===who) ? e.d : 0), 0);
+
+function sell(pid, d){
+  const p = prod(pid), who = S.me, c = S.cust;
+  if (d < 0){
+    const o = S.log.find(e => e.pid === pid && e.member === who && e.d > 0 && !e.undone && e.cid === c.id);
+    if (!o){ toast('No ' + p.name + ' logged for this customer'); return; }
+    o.undone = true; o.synced = false;
+    S.log.unshift({id:uid(), synced:false, t:Date.now(), member:who, pid, d:-o.d, price:o.price, paid:o.paid, disc:o.disc, cid:o.cid, cust:o.cust});
+    let note = '';
+    if ((pid === 'mg' || pid === 'ms') && c.kind === pid){ Object.assign(c, {disc:0, src:'', kind:'', n:0}); $('msb').value = ''; note = ' · discount reversed'; }
+    save(); render(); toast('Removed ' + o.d + ' · ' + p.name + note); return;
+  }
+  if ((pid === 'mg' || pid === 'ms') && c.kind !== pid){ toast('Pick the discount first'); return; }
+  const n = p.units || 1, offer = p.kind === 'offer';
+  const disc = offer ? (p.dnote || 0) : 0;
+  const paid = offer ? (p.paid ?? p.price) : p.price;
+  S.log.unshift({id:uid(), synced:false, t:Date.now(), member:who, pid, d:n, price:p.price, paid, disc, cid:c.id, cust:c.name});
+  save(); render();
+  toast('+' + n + ' ' + p.name + (!offer && c.disc ? ' · ' + c.disc + '% off the total' : (disc ? ' · ' + disc + '% off' : '')));
+}
+
+function login(name){ S.me = name; if (S.cust.disc || S.log.some(e => e.cid === S.cust.id)) newCustomer(true); else save(); show(); }
+function show(){
+  $('login').classList.toggle('hide', !!S.me);
+  $('main').classList.toggle('hide', !S.me);
+  if (S.me){ $('goal').value = dot(S.goal); syncCust(); render(); } else renderLogin();
+  window.scrollTo(0,0);
+}
+function renderLogin(){
+  $('accts').innerHTML = S.accounts.map(n => {
+    const st = stats(n);
+    return `<button class="acct" data-login="${esc(n)}">${avatar(n)}<b>${esc(n)}</b><small>${st.u} pcs · ${short(st.r)}</small></button>`;
+  }).join('');
+}
+
+function buildCols(){
+  $('cols').innerHTML = S.products.filter(p => !p.kind).map(p => `
+    <div class="item">
+      <div class="nm">${esc(p.name)}</div>
+      <input class="price" type="text" inputmode="numeric" value="${rp(p.price)}" data-price="${p.id}" aria-label="Price of ${esc(p.name)}">
+      <div class="dn" data-dn="${p.id}"></div>
+      <div class="em"${p.demo ? ` data-demo="${p.id}" style="cursor:pointer" title="Tap to open the game"` : ''}>${p.emoji}</div>
+      <div class="sold">You sold: <span data-count="${p.id}">0</span></div>
+      <div class="btns">
+        <button class="btn" data-sell="${p.id}" aria-label="Sold one ${esc(p.name)}">+</button>
+        <button class="btn minus" data-undo="${p.id}" aria-label="Wrong entry, remove one ${esc(p.name)}">−</button>
+      </div>
+      <div class="team" data-team="${p.id}"></div>
+    </div>`).join('');
+}
+
+let logF = 'all';
+function render(){
+  if (!S.me) return;
+  const me = S.me, tot = stats(), mine = stats(me);
+  const goal = Math.max(0, Number(S.goal) || 0);
+  const raw = goal ? tot.r / goal : 0, pct = Math.max(0, Math.min(100, Math.round(raw*100)));
+
+  $('meav').innerHTML = avatar(me, 'sm');
+  $('mename').textContent = me;
+  $('gfill').style.width = pct + '%';
+  $('gtext').textContent = `Omzet goal: ${Math.round(raw*100)}% (${rp(tot.r)} / ${rp(goal)})`;
+  $('pct').textContent = Math.round(raw*100) + '%';
+  $('rarc').setAttribute('stroke-dasharray', pct + ' 100');
+  $('omzet').textContent = rp(tot.r);
+  $('sales').textContent = tot.u;
+  S.products.forEach(p => {
+    const c = document.querySelector(`[data-count="${p.id}"]`), t = document.querySelector(`[data-team="${p.id}"]`), dn = document.querySelector(`[data-dn="${p.id}"]`);
+    if (c) c.textContent = (p.id === 'mg' || p.id === 'ms') ? S.log.reduce((a,e) => a + (e.pid === p.id && e.cid === S.cust.id ? e.d : 0), 0) : soldBy(p.id, me);
+    if (t) t.textContent = 'Team: ' + soldBy(p.id);
+    if (dn) dn.textContent = S.cust.disc ? `−${S.cust.disc}% on the total` : '';
+  });
+  const cu = S.cust, cl = S.log.filter(e => e.cid === cu.id);
+  $('cdisc').textContent = cu.disc + '%';
+  $('csrc').textContent = cu.src || 'None';
+  $('ctotal').textContent = rp(cl.reduce((a,e) => a + eff(e), 0));
+  $('csaved').textContent = rp(cl.reduce((a,e) => a + e.d * e.price - eff(e), 0));
+  document.querySelectorAll('[data-tier]').forEach(b => b.classList.toggle('on', b.dataset.tier === cu.kind + ':' + cu.n));
+  ['mg','ms'].forEach(id => { const b = document.querySelector(`[data-sell="${id}"]`); if (b) b.disabled = cu.kind !== id; });
+
+  const share = tot.r > 0 ? Math.round(mine.r / tot.r * 100) : 0;
+  const avg = mine.u > 0 ? mine.r / mine.u : 0;
+  $('d-me').innerHTML = `<div class="kv">
+    <div><small>My omzet</small><b>${rp(mine.r)}</b></div>
+    <div><small>Items sold</small><b>${mine.u}</b></div>
+    <div><small>Share of team</small><b>${share}%</b></div>
+    <div><small>Average per item</small><b>${avg ? rp(avg) : '—'}</b></div>
+    <div><small>Sales logged</small><b>${mine.sales}</b></div>
+    <div><small>Wrong entries</small><b>${mine.wrong}</b></div></div>`;
+
+  $('d-prod').innerHTML = `<table class="tbl"><tr><th>Product</th><th>Team</th><th>Omzet</th><th>You</th></tr>` +
+    S.products.filter(p => p.kind !== 'legacy' || soldBy(p.id)).map(p => {
+      const rev = S.log.filter(e=>e.pid===p.id).reduce((a,e)=>a+eff(e),0);
+      return `<tr><td>${p.emoji} ${esc(p.name)}</td><td>${soldBy(p.id)}</td><td>${short(rev)}</td><td>${soldBy(p.id,me)}</td></tr>`;
+    }).join('') + `</table>`;
+
+  const left = Math.max(0, goal - tot.r);
+  const avgAll = tot.u > 0 ? tot.r / tot.u : S.products.filter(p=>!p.kind).reduce((a,p)=>a+p.price,0) / S.products.filter(p=>!p.kind).length;
+  const more = avgAll > 0 ? Math.ceil(left / avgAll) : 0;
+  const best = [...S.products].sort((a,b)=>soldBy(b.id)-soldBy(a.id))[0];
+  const firstT = S.log.length ? Math.min(...S.log.map(e=>e.t)) : null;
+  const hrs = firstT ? (Date.now() - firstT) / 36e5 : 0;
+  const pace = hrs >= 1/12 && tot.r > 0 ? rp(tot.r / hrs) + '/hr' : '—';
+  $('d-goal').innerHTML = `<div class="kv">
+    <div><small>Remaining</small><b>${rp(left)}</b></div>
+    <div><small>Items to goal</small><b>≈ ${left ? more : 0}</b></div>
+    <div><small>Team pace</small><b>${pace}</b></div>
+    <div><small>Best seller</small><b>${tot.u>0 ? esc(best.name) : '—'}</b></div></div>
+    <p class="note">${left ? 'Estimate based on the average item value so far.' : 'Goal reached. Time to set a bigger one.'}</p>`;
+
+  const list = S.log.filter(e => logF === 'all' || e.member === me).slice(0, 60);
+  const money = n => (n < 0 ? '−' : '') + rp(Math.abs(n));
+  const dd = t => new Date(t).toLocaleDateString('id-ID', {day:'numeric', month:'short'});
+  $('logbox').innerHTML = list.length ? `<div class="lw"><table class="ltbl"><tr><th>Seller</th><th>Item</th><th>Disc.</th><th>Customer · sale</th><th>Time</th></tr>` + list.map(e => `
+    <tr><td><b>${esc(e.member)}</b></td>
+    <td><span class="${e.d>0?'ok':'bad'}">${e.d>0?'Sold':'Removed'} ${Math.abs(e.d)}</span> ${esc(prod(e.pid).name)}</td>
+    <td>${pctOf(e) ? pctOf(e) + '%' : '—'}</td>
+    <td>${e.cust ? esc(e.cust) : ''}<small>${money(eff(e))}</small></td>
+    <td>${fmtTime(e.t)}<small>${dd(e.t)}</small></td></tr>`).join('') + `</table></div>`
+    : '<div class="empty">No sales yet. Tap + on a product.</div>';
+}
+document.querySelector('.seg').addEventListener('click', e => {
+  const b = e.target.closest('[data-f]'); if (!b) return;
+  logF = b.dataset.f;
+  document.querySelectorAll('.seg button').forEach(x => x.classList.toggle('on', x === b));
+  render();
+});
+
+/* ---------- customer + game offers ---------- */
+const TIERS = [5,10,15,25,50,75,100];
+const oHead = (id, name) => `<div class="oh"><div class="em" data-demo="${id}" style="cursor:pointer" title="Tap to open the game">${prod(id).emoji}</div><div class="nm">${name}</div></div>`;
+const oRow = (id, label, sub, who = 'You') => `<div class="orow"><div class="otxt"><b>${label}</b><small>${sub}</small></div><span class="ocnt">${who} <b data-count="${id}">0</b></span><div class="btns"><button class="btn" data-sell="${id}" aria-label="Log ${label}">+</button><button class="btn minus" data-undo="${id}" aria-label="Undo ${label}">−</button></div></div>`;
+function buildOffers(){
+  $('offers').innerHTML = `
+  <div class="offer">${oHead('bs','Boardgame')}
+    <small class="ot">A random game from the pool. No reward discount for the customer. The friend price applies to the game only.</small>
+    ${oRow('bs','Solo','Rp10.000 · alone')}
+    ${oRow('bf','With a friend','Rp8.000 each (−20%) · counts as 2 people')}
+  </div>
+  <div class="offer">${oHead('mg','Moonball')}
+    <small class="ot">4 tries per game. 1 goal = 5 pts, and each pt = 1% off any product (max 20%).</small>
+    <div class="lbl">1. Pick the goals scored. This sets the customer discount.</div>
+    <div class="tiers">${[1,2,3,4].map(n => `<button class="tier" data-tier="mg:${n}">${n} · ${n*5}%</button>`).join('')}</div>
+    <div class="lbl">2. Then log the game.</div>
+    ${oRow('mg','Per game','Rp15.000 · 4 tries','Plays')}
+  </div>
+  <div class="offer">${oHead('ms','Moonshine')}
+    <small class="ot">Unlimited play. Each pt = 1% off, up to 100%. It bypasses the 20% cap, and entries are never discounted.</small>
+    <div class="lbl">1. Pick the points reached. This sets the customer discount.</div>
+    <div class="tiers">${TIERS.map(n => `<button class="tier" data-tier="ms:${n}">${n}%</button>`).join('')}</div>
+    <div class="lbl">Or type the bounces (rounded down to a tier)</div>
+    <input id="msb" class="msb" type="text" inputmode="numeric" placeholder="e.g. 6 bounces = 5%">
+    <div class="lbl">2. Then log the game.</div>
+    ${oRow('ms','Entry','Rp10.000','Plays')}
+  </div>`;
+}
+function clearReward(){ Object.assign(S.cust, {disc:0, src:'', kind:'', n:0}); save(); render(); }
+function setReward(kind, n, force){
+  const c = S.cust;
+  if (!force && c.kind === kind && c.n === n){ clearReward(); return; }
+  c.kind = kind; c.n = n;
+  c.disc = kind === 'mg' ? Math.min(20, n*5) : Math.min(100, n);
+  c.src = kind === 'mg' ? `Moonball · ${n} goal${n>1?'s':''}` : `Moonshine · ${n} pts`;
+  save(); render(); toast(c.disc + '% discount for ' + c.name);
+}
+function syncCust(){ $('cname').value = S.cust.name; }
+$('offers').addEventListener('click', e => {
+  const s = e.target.closest('[data-sell]'), u = e.target.closest('[data-undo]'), d = e.target.closest('[data-demo]'), t = e.target.closest('[data-tier]');
+  if (s) sell(s.dataset.sell, 1);
+  if (u) sell(u.dataset.undo, -1);
+  if (d) openDemo(d.dataset.demo);
+  if (t){ const [k, n] = t.dataset.tier.split(':'); setReward(k, Number(n)); }
+});
+$('offers').addEventListener('input', e => {
+  if (e.target.id !== 'msb') return;
+  const v = num(e.target.value), t = TIERS.filter(x => x <= v).pop();
+  if (t) setReward('ms', t, true); else if (S.cust.kind === 'ms') clearReward();
+});
+$('cname').addEventListener('input', e => { S.cust.name = e.target.value.trim() || 'Customer ' + S.cust.num; save(); });
+$('cnext').addEventListener('click', () => newCustomer());
+$('cclear').addEventListener('click', () => { $('msb').value = ''; clearReward(); });
+
+/* ---------- new customer ---------- */
+function newCustomer(silent){
+  const num = (S.cust.num || 1) + 1;
+  S.cust = {id:uid(), num, name:'Customer ' + num, disc:0, src:'', kind:'', n:0};
+  syncCust(); $('msb').value = ''; save(); render();
+  if (!silent) toast('New customer. Offers reset');
+}
+
+/* ---------- Supabase sync ---------- */
+const SUPABASE_URL = ((window.SUPABASE_CONFIG || {}).url || '').trim();
+const SUPABASE_ANON_KEY = ((window.SUPABASE_CONFIG || {}).anonKey || '').trim();
+let lastErrToast = 0;
+function sbStatus(msg, bad){
+  ['sb-stat', 'sb-login-stat'].forEach(id => {
+    const el = $(id);
+    if (el){ el.textContent = msg; el.classList.toggle('bad', !!bad); }
+  });
+  if (bad){
+    console.warn('Supabase sync:', msg);
+    if (Date.now() - lastErrToast > 6000){ lastErrToast = Date.now(); toast(msg, 3500); }
+  }
+}
+const toRow = e => ({id:e.id, created_at:new Date(e.t).toISOString(), seller:e.member, product_id:e.pid, product_name:(prod(e.pid)||{}).name || e.pid,
+  qty:e.d, list_price:e.price, paid:e.paid ?? e.price, discount_pct:e.disc || 0, customer_id:e.cid == null ? null : String(e.cid), customer_name:e.cust || '', undone:!!e.undone});
+const fromRow = r => ({id:r.id, t:Date.parse(r.created_at), member:r.seller, pid:r.product_id, d:r.qty, price:Number(r.list_price), paid:Number(r.paid),
+  disc:Number(r.discount_pct), cid:r.customer_id, cust:r.customer_name, undone:r.undone, synced:true});
+function sbConnect(url, key){
+  if (!url || !key){ sbStatus('Supabase config missing.', true); return; }
+  if (!window.supabase){ sbStatus('Supabase library failed to load.', true); return; }
+  try { sb = window.supabase.createClient(url, key); } catch(e){ sbStatus('Supabase URL or key invalid.', true); return; }
+  sbOn = true;
+  clearInterval(sbPoll); sbPoll = setInterval(() => { if (!document.hidden) syncNow(); }, 10000);
+  sbStatus('Connecting to Supabase…'); syncNow();
+}
+function queueSync(){ if (!sbOn) return; clearTimeout(sbTimer); sbTimer = setTimeout(syncNow, 700); }
+async function syncNow(){
+  if (!sbOn || sbBusy) return;
+  sbBusy = true;
+  const q = async p => { const r = await p; if (r.error) throw r.error; return r.data || []; };
+  try {
+    const [sales, custs, mems, sets] = await Promise.all([
+      q(sb.from('sales').select('*').order('created_at', {ascending:false}).limit(5000)),
+      q(sb.from('customers').select('*').limit(5000)),
+      q(sb.from('members').select('name')),
+      q(sb.from('settings').select('*').eq('key', 'app'))
+    ]);
+    const rem = new Map(sales.map(r => [r.id, fromRow(r)]));
+    S.log = S.log.filter(e => e.synced === false || rem.has(e.id));
+    const loc = new Map(S.log.map(e => [e.id, e]));
+    rem.forEach((r, id) => { const l = loc.get(id); if (!l) S.log.push(r); else if (l.synced !== false) Object.assign(l, r); });
+    S.log.sort((a, b) => b.t - a.t);
+    custs.forEach(r => { const l = S.custs[r.id]; if (!l || l.sync !== false) S.custs[r.id] = {name:r.name, disc:Number(r.discount_pct), src:r.reward_source || '', kind:r.reward_kind || '', n:r.reward_n || 0, sync:true}; });
+    mems.forEach(m => { if (!S.accounts.includes(m.name)) S.accounts.push(m.name); });
+    const set = sets[0] && sets[0].value;
+    if (set && !S.setDirty){
+      if (set.goal != null) S.goal = set.goal;
+      Object.entries(set.prices || {}).forEach(([id, v]) => { const p = prod(id); if (p && !p.kind) p.price = v; });
+    }
+    const dl = S.log.filter(e => e.synced === false);
+    if (dl.length) await q(sb.from('sales').upsert(dl.map(toRow)));
+    const dc = Object.entries(S.custs).filter(([, c]) => c.sync === false);
+    if (dc.length) await q(sb.from('customers').upsert(dc.map(([id, c]) => ({id, name:c.name, discount_pct:c.disc, reward_source:c.src, reward_kind:c.kind, reward_n:c.n, updated_at:new Date().toISOString()}))));
+    if (S.accounts.length) await q(sb.from('members').upsert(S.accounts.map(name => ({name}))));
+    if (S.setDirty || !set){
+      const prices = {}; S.products.filter(p => !p.kind).forEach(p => prices[p.id] = p.price);
+      await q(sb.from('settings').upsert({key:'app', value:{goal:S.goal, prices}, updated_at:new Date().toISOString()}));
+      S.setDirty = false;
+    }
+    dl.forEach(e => e.synced = true); dc.forEach(([, c]) => c.sync = true);
+    persist();
+    if (!(document.activeElement && document.activeElement.tagName === 'INPUT')){ buildCols(); $('goal').value = dot(S.goal); }
+    if (S.me) render(); else renderLogin();
+    sbStatus('Supabase synced · ' + fmtTime(Date.now()));
+  } catch(err){
+    const m = String((err && err.message) || err);
+    sbStatus('Sync error: ' + m, true);
+  } finally { sbBusy = false; }
+}
+function initSB(){
+  if (!SUPABASE_URL || !SUPABASE_ANON_KEY){ sbStatus('Local mode (no Supabase key)'); return; }
+  const sc = document.createElement('script');
+  sc.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js';
+  sc.onload = () => sbConnect(SUPABASE_URL, SUPABASE_ANON_KEY);
+  sc.onerror = () => sbStatus('Blocked: could not load Supabase SDK from jsdelivr.', true);
+  document.head.appendChild(sc);
+}
+
+/* ---------- events ---------- */
+$('accts').addEventListener('click', e => { const b = e.target.closest('[data-login]'); if (b) login(b.dataset.login); });
+function addMember(){
+  const n = $('newname').value.trim().replace(/\s+/g,' ');
+  if (!n) return;
+  const ex = S.accounts.find(a => a.toLowerCase() === n.toLowerCase());
+  if (!ex) S.accounts.push(n);
+  $('newname').value = ''; login(ex || n);
+}
+$('addbtn').addEventListener('click', addMember);
+$('newname').addEventListener('keydown', e => { if (e.key === 'Enter') addMember(); });
+$('switch').addEventListener('click', () => { S.me = null; save(); show(); });
+
+$('cols').addEventListener('click', e => {
+  const s = e.target.closest('[data-sell]'), u = e.target.closest('[data-undo]'), d = e.target.closest('[data-demo]');
+  if (s) sell(s.dataset.sell, 1);
+  if (u) sell(u.dataset.undo, -1);
+  if (d) openDemo(d.dataset.demo);
+});
+$('cols').addEventListener('focusin', e => {
+  const i = e.target.closest('[data-price]'); if (i){ i.value = prod(i.dataset.price).price; i.select(); }
+});
+$('cols').addEventListener('focusout', e => {
+  const i = e.target.closest('[data-price]'); if (!i) return;
+  const p = prod(i.dataset.price), v = num(i.value);
+  if (v !== p.price){ p.price = v; S.setDirty = true; save(); toast('Price updated. New sales use ' + rp(v)); }
+  i.value = rp(p.price);
+});
+$('cols').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset.price) e.target.blur(); });
+
+$('goal').addEventListener('focus', e => { e.target.value = S.goal; e.target.select(); });
+$('goal').addEventListener('input', e => { S.goal = num(e.target.value); S.setDirty = true; save(); render(); });
+$('goal').addEventListener('blur', e => { e.target.value = dot(S.goal); });
+$('goal').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); });
+
+$('reset').addEventListener('click', async () => {
+  const b = $('reset');
+  if (b.dataset.arm){
+    S.log = [];
+    S.custs = {};
+    S.cust = {id:uid(), num:1, name:'Customer 1', disc:0, src:'', kind:'', n:0};
+    syncCust(); $('msb').value = '';
+    if (sbOn){
+      await sb.from('sales').delete().neq('id','');
+      await sb.from('customers').delete().neq('id','');
+    }
+    delete b.dataset.arm; b.textContent='Reset all';
+    save(); render(); toast('Reset complete · back to Customer 1');
+  } else {
+    b.dataset.arm = 1; b.textContent = 'Tap again to confirm';
+    setTimeout(()=>{ delete b.dataset.arm; b.textContent='Reset all'; }, 3000);
+  }
+});
+
+/* ---------- product demos ---------- */
+let demoPid = null;
+function openDemo(pid){
+  const p = prod(pid), isBoard = p.demo === 'board';
+  demoPid = pid; $('sheet-title').textContent = p.emoji + ' ' + p.name;
+  $('g-board').classList.toggle('hide', !isBoard);
+  $('g-bounce').classList.toggle('hide', isBoard);
+  $('sheet').classList.remove('hide');
+  if (!isBoard){ bstop(); }
+}
+function closeDemo(){ bstop(); $('sheet').classList.add('hide'); }
+$('sheet-x').addEventListener('click', closeDemo);
+$('sheet-sell').addEventListener('click', () => { if (demoPid) sell(demoPid, 1); });
+$('sheet').addEventListener('click', e => { if (e.target === $('sheet')) closeDemo(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('sheet').classList.contains('hide')) closeDemo(); });
+
+const SP = {4:2, 7:-2, 10:3, 13:-3, 16:2, 18:-3};
+let bp = [0,0], bm = ['',''], bbusy = false, bdone = false;
+const tok = c => `<u class="${c}"></u>`;
+function bdraw(){
+  $('bstart').innerHTML = 'Start ' + (bp[0]==0 ? tok('you') : '') + (bp[1]==0 ? tok('bot') : '') + '<span style="margin-left:auto">' + tok('you') + ' You &nbsp;' + tok('bot') + ' Bot</span>';
+  let h = '';
+  for (let r=0; r<4; r++) for (let i=0; i<5; i++){
+    const t = r*5 + (r%2 ? 4-i : i) + 1, e = SP[t];
+    h += `<div class="tile ${e>0?'up':e<0?'dn':''} ${t==20?'end':''}"><small>${t==20?'🌕':t}</small>${e?`<i>${e>0?'+'+e:'−'+(-e)}</i>`:''}<span class="tk">${bp[0]==t?tok('you'):''}${bp[1]==t?tok('bot'):''}</span></div>`;
+  }
+  $('bgrid').innerHTML = h;
+  $('bmsg').innerHTML = bm.filter(Boolean).join('<br>') || 'Roll the dice to start.';
+}
+function bmove(w){
+  const d = 1 + Math.floor(Math.random()*6);
+  let p = Math.min(20, bp[w] + d), m = (w ? 'Bot' : 'You') + ' rolled ' + d;
+  const e = SP[p];
+  if (e && p < 20){ p = Math.max(0, p + e); m += e>0 ? ', boost +' + e + ' 🚀' : ', crater −' + (-e) + ' ☄️'; }
+  bp[w] = p;
+  if (p >= 20){ bdone = true; m += w ? '. Bot reaches the moon 🌕' : '. You reach the moon 🌕🎉'; }
+  bm[w] = m; bdraw();
+}
+$('broll').addEventListener('click', () => {
+  if (bbusy) return;
+  if (bdone){ bp = [0,0]; bm = ['New game. Roll!','']; bdone = false; $('broll').textContent = 'Roll dice'; bdraw(); return; }
+  bm[1] = ''; bbusy = true; bmove(0);
+  if (bdone){ bbusy = false; $('broll').textContent = 'Play again'; return; }
+  setTimeout(() => { bmove(1); bbusy = false; if (bdone) $('broll').textContent = 'Play again'; }, 800);
+});
+
+const cv = $('cv'), cx = cv.getContext('2d'), W = 360, H = 420, FLOOR = H - 18;
+let ball, score = 0, run = false, over = false, raf = 0, last = 0;
+const cssv = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+function resetBall(){ ball = {x:W/2, y:140, vx:0, vy:0, r:30}; score = 0; over = false; }
+function bdrawc(){
+  cx.fillStyle = cssv('--bg'); cx.fillRect(0,0,W,H);
+  cx.fillStyle = cssv('--track'); cx.fillRect(0,FLOOR,W,18);
+  const sh = Math.max(.25, 1 - (FLOOR - ball.y) / 380);
+  cx.fillStyle = 'rgba(0,0,0,.12)'; cx.beginPath(); cx.ellipse(ball.x, FLOOR-2, ball.r*sh, 5*sh, 0, 0, 7); cx.fill();
+  const g = cx.createRadialGradient(ball.x-10, ball.y-10, 4, ball.x, ball.y, ball.r);
+  g.addColorStop(0, '#fff4dc'); g.addColorStop(1, '#e8a96a');
+  cx.fillStyle = g; cx.beginPath(); cx.arc(ball.x, ball.y, ball.r, 0, 7); cx.fill();
+  cx.fillStyle = 'rgba(120,70,20,.22)';
+  [[-9,-6,6],[9,4,8],[-4,13,4]].forEach(([a,b,r]) => { cx.beginPath(); cx.arc(ball.x+a, ball.y+b, r, 0, 7); cx.fill(); });
+  cx.textAlign = 'center'; cx.fillStyle = cssv('--ink');
+  cx.font = '700 44px "Roboto Condensed",system-ui,sans-serif'; cx.fillText(score, W/2, 70);
+  if (!run){
+    cx.font = '500 16px "Roboto Condensed",system-ui,sans-serif'; cx.fillStyle = cssv('--soft');
+    cx.fillText(over ? 'Game over. Tap to retry' : 'Tap to start, then tap the ball', W/2, H/2 + 90);
+  }
+  $('bbest').textContent = 'Best: ' + (S.best || 0) + (over ? ' · this round: ' + score : '');
+}
+function tick(t){
+  const dt = Math.min(2, (t - last) / 16.67 || 1); last = t;
+  ball.vy += .32*dt; ball.x += ball.vx*dt; ball.y += ball.vy*dt;
+  if (ball.x < ball.r){ ball.x = ball.r; ball.vx = Math.abs(ball.vx)*.9; }
+  if (ball.x > W-ball.r){ ball.x = W-ball.r; ball.vx = -Math.abs(ball.vx)*.9; }
+  if (ball.y + ball.r >= FLOOR){
+    ball.y = FLOOR - ball.r; run = false; over = true;
+    if (score > (S.best || 0)){ S.best = score; save(); }
+  }
+  bdrawc();
+  if (run) raf = requestAnimationFrame(tick);
+}
+function bstop(){ run = false; cancelAnimationFrame(raf); resetBall(); bdrawc(); }
+cv.addEventListener('pointerdown', e => {
+  e.preventDefault();
+  if (!run){ resetBall(); run = true; last = performance.now(); ball.vy = -4; raf = requestAnimationFrame(tick); return; }
+  const rc = cv.getBoundingClientRect(), x = (e.clientX-rc.left)*W/rc.width, y = (e.clientY-rc.top)*H/rc.height;
+  if (Math.hypot(x-ball.x, y-ball.y) < ball.r + 26){ ball.vy = -10.5 - Math.min(score*.05, 3); ball.vx = (ball.x-x)/ball.r*5; score++; }
+});
+resetBall(); bdrawc(); bdraw();
+
+if (S.me && !S.accounts.includes(S.me)) S.me = null;
+buildCols(); buildOffers(); show(); initSB();
+</script>
+</body>
+</html>
