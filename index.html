@@ -70,7 +70,6 @@ h2{margin:22px 2px 8px;font-size:18px;font-weight:700;letter-spacing:.03em;text-
 .btn{flex:1;height:40px;border:0;border-radius:8px;background:var(--plus);color:#fff;font-weight:700;font-size:24px;line-height:1;cursor:pointer;touch-action:manipulation}
 .btn:active{filter:brightness(.88)}
 .btn.minus{background:var(--minus);color:var(--ink);font-size:22px}
-.demo{background:rgba(0,0,0,.22);border:0;border-radius:6px;padding:5px;color:var(--ink);font-weight:500;font-size:13px;cursor:pointer}
 
 /* collapsible */
 details.card{margin-top:10px;padding:0 14px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r)}
@@ -93,13 +92,12 @@ details.card .in{padding-bottom:14px}
 .seg{display:flex;gap:6px;margin-bottom:8px}
 .seg button{border:1px solid var(--line);background:var(--surface);border-radius:var(--rs);padding:5px 14px;font-weight:500;cursor:pointer;color:var(--soft)}
 .seg button.on{background:var(--accent);border-color:var(--accent);color:#fff}
-.logbox{background:var(--log);border-radius:var(--r);padding:8px 14px;max-height:280px;overflow-y:auto}
-.lrow{display:flex;justify-content:space-between;gap:10px;padding:6px 0;font-size:17px}
-.lrow b{font-weight:700}.lrow time{color:var(--soft);font-size:14px;flex:none}
-.lrow .bad{color:var(--bad)}
+.logbox{background:var(--log);border-radius:var(--r);padding:4px 6px;max-height:280px;overflow-y:auto}
 .empty{padding:14px 0;text-align:center;color:var(--soft)}
-.foot{display:flex;justify-content:flex-end;margin-top:16px;font-size:14px}
+.foot{display:flex;justify-content:space-between;align-items:center;margin-top:16px;font-size:14px;color:var(--soft)}
 .foot button{background:none;border:0;color:var(--soft);text-decoration:underline;cursor:pointer;padding:0}
+.sb-stat{font-size:13px}
+.sb-stat.bad{color:var(--bad);font-weight:700}
 
 /* demo sheet */
 .sheet{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center}
@@ -149,16 +147,12 @@ u.you{background:var(--accent)}u.bot{background:var(--btn)}
 .tier.on{background:var(--accent);border-color:var(--accent);color:#fff}
 .msb{width:100%;margin-top:6px;background:var(--bg);border:1px solid var(--line);border-radius:var(--rs);padding:8px 10px}
 .msb:focus{outline:2px solid var(--accent)}
-.logbox{padding:4px 6px}
 .lw{overflow-x:auto}
 .ltbl{width:100%;min-width:440px;border-collapse:collapse;font-size:14px}
 .ltbl th{text-align:left;font-size:13px;font-weight:500;color:var(--soft);padding:6px}
 .ltbl td{padding:7px 6px;border-top:1px solid rgba(255,255,255,.08);vertical-align:top}
 .ltbl small{display:block;color:var(--soft);font-size:12px}
 .ltbl .ok{color:var(--accent);font-weight:700}.ltbl .bad{color:var(--bad);font-weight:700}
-.sbin{width:100%;margin-bottom:8px;background:var(--bg);border:1px solid var(--line);border-radius:var(--rs);padding:9px 10px}
-.sbbtns{display:flex;gap:8px;flex-wrap:wrap}
-.foot{justify-content:space-between;align-items:center}
 .btn:disabled{opacity:.3;cursor:not-allowed;filter:none}
 </style>
 </head>
@@ -173,6 +167,7 @@ u.you{background:var(--accent)}u.bot{background:var(--btn)}
       <input id="newname" maxlength="20" placeholder="Add a new member" aria-label="New member name">
       <button id="addbtn">Add</button>
     </div>
+    <p class="note sb-stat" id="sb-login-stat" style="margin-top:16px"></p>
   </section>
 
   <section id="main" class="hide">
@@ -225,7 +220,10 @@ u.you{background:var(--accent)}u.bot{background:var(--btn)}
     <div class="seg"><button class="on" data-f="all">All</button><button data-f="mine">Mine</button></div>
     <div class="logbox" id="logbox"></div>
 
-    <div class="foot"><button id="reset">Reset all</button></div>
+    <div class="foot">
+      <span class="sb-stat" id="sb-stat">Connecting to Supabase…</span>
+      <button id="reset">Reset all</button>
+    </div>
   </section>
 </div>
 
@@ -248,11 +246,14 @@ u.you{background:var(--accent)}u.bot{background:var(--btn)}
 </div>
 <div class="toast" id="toast"></div>
 
-<!-- Supabase: paste your project's URL and anon (public) key. Leave empty to run local-only exactly as before.
-     Run supabase/team_sales_schema.sql in the Supabase SQL Editor first. Never put the service_role key here. -->
-<script>window.SUPABASE_CONFIG={url:"https://qsryfkbxipycksyrpilz.supabase.co",anonKey:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFzcnlma2J4aXB5Y2tzeXJwaWx6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY4NjIxNTcsImV4cCI6MjExMjQzODE1N30.t-TJDvTNQIRhcx44euWx45KYEgKdPtIXnHIj8uq4rK0"};</script>
 <script>
-const KEY = 'salesTrackerLive1';   // new key = every device starts clean (old test data in the browser is ignored)
+window.SUPABASE_CONFIG = {
+  url: "https://qsryfkbxipycksyrpilz.supabase.co",
+  anonKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFzcnlma2J4aXB5Y2tzeXJwaWx6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY4NjIxNTcsImV4cCI6MjExMjQzODE1N30.t-TJDvTNQIRhcx44euWx45KYEgKdPtIXnHIj8uq4rK0"
+};
+</script>
+<script>
+const KEY = 'salesTrackerLive1';
 const defaults = {
   me: null, goal: 5000000, best: 0,
   cust: {id:'c1', num:1, name:'Customer 1', disc:0, src:'', kind:'', n:0},
@@ -301,7 +302,7 @@ const fmtTime = t => new Date(t).toLocaleTimeString('id-ID',{hour:'2-digit',minu
 const prod = id => S.products.find(p => p.id === id);
 
 let tt;
-function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('on'); clearTimeout(tt); tt=setTimeout(()=>t.classList.remove('on'),1600); }
+function toast(msg, ms = 1800){ const t=$('toast'); t.textContent=msg; t.classList.add('on'); clearTimeout(tt); tt=setTimeout(()=>t.classList.remove('on'), ms); }
 
 const amt = e => e.d * (e.paid ?? e.price);
 const custPct = cid => (S.custs[cid] || {}).disc || 0;
@@ -363,7 +364,6 @@ function buildCols(){
         <button class="btn minus" data-undo="${p.id}" aria-label="Wrong entry, remove one ${esc(p.name)}">−</button>
       </div>
       <div class="team" data-team="${p.id}"></div>
-      
     </div>`).join('');
 }
 
@@ -506,21 +506,31 @@ function newCustomer(silent){
   if (!silent) toast('New customer. Offers reset');
 }
 
-/* ---------- Supabase sync (optional) ---------- */
-const SUPABASE_URL = ((window.SUPABASE_CONFIG || {}).url || '').trim();          // set in the config block above
+/* ---------- Supabase sync ---------- */
+const SUPABASE_URL = ((window.SUPABASE_CONFIG || {}).url || '').trim();
 const SUPABASE_ANON_KEY = ((window.SUPABASE_CONFIG || {}).anonKey || '').trim();
-function sbStatus(msg, bad){ if (bad) console.warn('Supabase sync:', msg); }
+let lastErrToast = 0;
+function sbStatus(msg, bad){
+  ['sb-stat', 'sb-login-stat'].forEach(id => {
+    const el = $(id);
+    if (el){ el.textContent = msg; el.classList.toggle('bad', !!bad); }
+  });
+  if (bad){
+    console.warn('Supabase sync:', msg);
+    if (Date.now() - lastErrToast > 6000){ lastErrToast = Date.now(); toast(msg, 3500); }
+  }
+}
 const toRow = e => ({id:e.id, created_at:new Date(e.t).toISOString(), seller:e.member, product_id:e.pid, product_name:(prod(e.pid)||{}).name || e.pid,
   qty:e.d, list_price:e.price, paid:e.paid ?? e.price, discount_pct:e.disc || 0, customer_id:e.cid == null ? null : String(e.cid), customer_name:e.cust || '', undone:!!e.undone});
 const fromRow = r => ({id:r.id, t:Date.parse(r.created_at), member:r.seller, pid:r.product_id, d:r.qty, price:Number(r.list_price), paid:Number(r.paid),
   disc:Number(r.discount_pct), cid:r.customer_id, cust:r.customer_name, undone:r.undone, synced:true});
 function sbConnect(url, key){
-  if (!url || !key){ sbStatus('Enter both the project URL and the anon key.'); return; }
-  if (!window.supabase){ sbStatus('The Supabase library did not load. Check your connection.'); return; }
-  try { sb = window.supabase.createClient(url, key); } catch(e){ sbStatus('That URL or key looks invalid.'); return; }
+  if (!url || !key){ sbStatus('Supabase config missing.', true); return; }
+  if (!window.supabase){ sbStatus('Supabase library failed to load.', true); return; }
+  try { sb = window.supabase.createClient(url, key); } catch(e){ sbStatus('Supabase URL or key invalid.', true); return; }
   sbOn = true;
   clearInterval(sbPoll); sbPoll = setInterval(() => { if (!document.hidden) syncNow(); }, 10000);
-  sbStatus('Connecting…'); syncNow();
+  sbStatus('Connecting to Supabase…'); syncNow();
 }
 function queueSync(){ if (!sbOn) return; clearTimeout(sbTimer); sbTimer = setTimeout(syncNow, 700); }
 async function syncNow(){
@@ -534,7 +544,6 @@ async function syncNow(){
       q(sb.from('members').select('name')),
       q(sb.from('settings').select('*').eq('key', 'app'))
     ]);
-    // pull: the database wins for anything already synced; unsynced local changes are kept
     const rem = new Map(sales.map(r => [r.id, fromRow(r)]));
     S.log = S.log.filter(e => e.synced === false || rem.has(e.id));
     const loc = new Map(S.log.map(e => [e.id, e]));
@@ -547,12 +556,11 @@ async function syncNow(){
       if (set.goal != null) S.goal = set.goal;
       Object.entries(set.prices || {}).forEach(([id, v]) => { const p = prod(id); if (p && !p.kind) p.price = v; });
     }
-    // push
     const dl = S.log.filter(e => e.synced === false);
     if (dl.length) await q(sb.from('sales').upsert(dl.map(toRow)));
     const dc = Object.entries(S.custs).filter(([, c]) => c.sync === false);
     if (dc.length) await q(sb.from('customers').upsert(dc.map(([id, c]) => ({id, name:c.name, discount_pct:c.disc, reward_source:c.src, reward_kind:c.kind, reward_n:c.n, updated_at:new Date().toISOString()}))));
-    await q(sb.from('members').upsert(S.accounts.map(name => ({name}))));
+    if (S.accounts.length) await q(sb.from('members').upsert(S.accounts.map(name => ({name}))));
     if (S.setDirty || !set){
       const prices = {}; S.products.filter(p => !p.kind).forEach(p => prices[p.id] = p.price);
       await q(sb.from('settings').upsert({key:'app', value:{goal:S.goal, prices}, updated_at:new Date().toISOString()}));
@@ -562,17 +570,18 @@ async function syncNow(){
     persist();
     if (!(document.activeElement && document.activeElement.tagName === 'INPUT')){ buildCols(); $('goal').value = dot(S.goal); }
     if (S.me) render(); else renderLogin();
-    sbStatus('Synced at ' + fmtTime(Date.now()) + '.');
+    sbStatus('Supabase synced · ' + fmtTime(Date.now()));
   } catch(err){
     const m = String((err && err.message) || err);
-    sbStatus('Sync failed: ' + m + (/fetch|network|load/i.test(m) ? '. This page may be blocking the connection. Host it (for example on GitHub Pages) and try again.' : ''), true);
+    sbStatus('Sync error: ' + m, true);
   } finally { sbBusy = false; }
 }
 function initSB(){
-  if (!SUPABASE_URL || !SUPABASE_ANON_KEY) return;   // stays local-only until the backend config is filled in
+  if (!SUPABASE_URL || !SUPABASE_ANON_KEY){ sbStatus('Local mode (no Supabase key)'); return; }
   const sc = document.createElement('script');
   sc.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js';
   sc.onload = () => sbConnect(SUPABASE_URL, SUPABASE_ANON_KEY);
+  sc.onerror = () => sbStatus('Blocked: could not load Supabase SDK from jsdelivr.', true);
   document.head.appendChild(sc);
 }
 
@@ -611,10 +620,23 @@ $('goal').addEventListener('input', e => { S.goal = num(e.target.value); S.setDi
 $('goal').addEventListener('blur', e => { e.target.value = dot(S.goal); });
 $('goal').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); });
 
-$('reset').addEventListener('click', () => {
+$('reset').addEventListener('click', async () => {
   const b = $('reset');
-  if (b.dataset.arm){ S.log = []; if (sbOn) sb.from('sales').delete().neq('id','00000000-0000-0000-0000-000000000000').then(r => { if (r.error) toast('Could not clear Supabase'); }); delete b.dataset.arm; b.textContent='Reset all'; save(); render(); toast('Sales cleared'); }
-  else { b.dataset.arm = 1; b.textContent = 'Tap again to confirm'; setTimeout(()=>{ delete b.dataset.arm; b.textContent='Reset all'; }, 3000); }
+  if (b.dataset.arm){
+    S.log = [];
+    S.custs = {};
+    S.cust = {id:uid(), num:1, name:'Customer 1', disc:0, src:'', kind:'', n:0};
+    syncCust(); $('msb').value = '';
+    if (sbOn){
+      await sb.from('sales').delete().neq('id','');
+      await sb.from('customers').delete().neq('id','');
+    }
+    delete b.dataset.arm; b.textContent='Reset all';
+    save(); render(); toast('Reset complete · back to Customer 1');
+  } else {
+    b.dataset.arm = 1; b.textContent = 'Tap again to confirm';
+    setTimeout(()=>{ delete b.dataset.arm; b.textContent='Reset all'; }, 3000);
+  }
 });
 
 /* ---------- product demos ---------- */
@@ -633,7 +655,6 @@ $('sheet-sell').addEventListener('click', () => { if (demoPid) sell(demoPid, 1);
 $('sheet').addEventListener('click', e => { if (e.target === $('sheet')) closeDemo(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('sheet').classList.contains('hide')) closeDemo(); });
 
-// Moon Race board game
 const SP = {4:2, 7:-2, 10:3, 13:-3, 16:2, 18:-3};
 let bp = [0,0], bm = ['',''], bbusy = false, bdone = false;
 const tok = c => `<u class="${c}"></u>`;
@@ -664,7 +685,6 @@ $('broll').addEventListener('click', () => {
   setTimeout(() => { bmove(1); bbusy = false; if (bdone) $('broll').textContent = 'Play again'; }, 800);
 });
 
-// Moonball bounce
 const cv = $('cv'), cx = cv.getContext('2d'), W = 360, H = 420, FLOOR = H - 18;
 let ball, score = 0, run = false, over = false, raf = 0, last = 0;
 const cssv = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
