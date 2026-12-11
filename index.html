@@ -253,7 +253,7 @@ window.SUPABASE_CONFIG = {
 };
 </script>
 <script>
-const KEY = 'salesTrackerLive2'; // bumped version key so old cached localStorage is ignored
+const KEY = 'salesTrackerLive2';
 const defaults = {
   me: null, goal: 5000000, best: 0,
   cust: {id:'c1', num:1, name:'Customer 1', disc:0, src:'', kind:'', n:0},
@@ -339,12 +339,20 @@ function sell(pid, d){
   toast('+' + n + ' ' + p.name + (!offer && c.disc ? ' · ' + c.disc + '% off the total' : (disc ? ' · ' + disc + '% off' : '')));
 }
 
-function login(name){ S.me = name; if (S.cust.disc || S.log.some(e => e.cid === S.cust.id)) newCustomer(true); else save(); show(); }
+function login(name){
+  S.me = name;
+  if (S.cust.disc || S.log.some(e => e.cid === S.cust.id)) newCustomer(true); else save();
+  show();
+  window.scrollTo(0,0);
+}
 function show(){
   $('login').classList.toggle('hide', !!S.me);
   $('main').classList.toggle('hide', !S.me);
-  if (S.me){ $('goal').value = dot(S.goal); syncCust(); render(); } else renderLogin();
-  window.scrollTo(0,0);
+  if (S.me){
+    if (document.activeElement !== $('goal')) $('goal').value = dot(S.goal);
+    if (document.activeElement !== $('cname')) syncCust();
+    render();
+  } else renderLogin();
 }
 function renderLogin(){
   $('accts').innerHTML = S.accounts.map(n => {
@@ -619,7 +627,12 @@ function addMember(){
 }
 $('addbtn').addEventListener('click', addMember);
 $('newname').addEventListener('keydown', e => { if (e.key === 'Enter') addMember(); });
-$('switch').addEventListener('click', () => { S.me = null; save(); show(); });
+$('switch').addEventListener('click', () => {
+  S.me = null;
+  save();
+  show();
+  window.scrollTo(0,0);
+});
 
 $('cols').addEventListener('click', e => {
   const s = e.target.closest('[data-sell]'), u = e.target.closest('[data-undo]'), d = e.target.closest('[data-demo]');
@@ -658,7 +671,7 @@ $('reset').addEventListener('click', async () => {
       await sb.from('members').delete().neq('name','');
     }
     delete b.dataset.arm; b.textContent='Reset all';
-    persist(); show(); toast('Reset complete · all data cleared');
+    persist(); show(); window.scrollTo(0,0); toast('Reset complete · all data cleared');
   } else {
     b.dataset.arm = 1; b.textContent = 'Tap again to confirm';
     setTimeout(()=>{ delete b.dataset.arm; b.textContent='Reset all'; }, 3000);
