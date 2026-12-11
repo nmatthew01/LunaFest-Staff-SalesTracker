@@ -314,7 +314,8 @@ S.products.forEach(p => {
   else p.kind = 'legacy';
 });
 S.cust.id = String(S.cust.id);
-S.cust.num = S.cust.num || (Number(String(S.cust.name || '').replace(/\D/g,'')) || 1);
+const parsedNum = /^Customer\s+(\d+)$/i.exec(String(S.cust.name || '').trim());
+S.cust.num = Number(S.cust.num) || (parsedNum ? Number(parsedNum[1]) : 1);
 S.cust.updatedAt = Number(S.cust.updatedAt || 0);
 S.custs = S.custs || {};
 S.log.forEach(e => { if (!e.id){ e.id = uid(); e.synced = false; } if (e.cid != null) e.cid = String(e.cid); });
@@ -586,21 +587,10 @@ $('cclear').addEventListener('click', () => { $('msb').value = ''; clearReward()
 
 /* ---------- new customer + RawBT print check ---------- */
 let lastNextClick = 0;
-function getHighestCustNum(){
-  let maxN = Number(S.cust.num || 1);
-  const extract = name => {
-    const m = /^Customer\s+(\d+)$/i.exec(String(name || '').trim());
-    return m ? Number(m[1]) : 0;
-  };
-  maxN = Math.max(maxN, extract(S.cust.name));
-  Object.values(S.custs || {}).forEach(c => { maxN = Math.max(maxN, extract(c.name)); });
-  (S.log || []).forEach(e => { maxN = Math.max(maxN, extract(e.cust)); });
-  return maxN || 1;
-}
 function newCustomer(silent){
   if (!silent && Date.now() - lastNextClick < 600) return;
   lastNextClick = Date.now();
-  const nextNum = getHighestCustNum() + 1;
+  const nextNum = (Number(S.cust.num) || 1) + 1;
   S.cust = {id:uid(), num:nextNum, name:'Customer ' + nextNum, disc:0, src:'', kind:'', n:0, updatedAt:Date.now()};
   syncCust(); $('msb').value = ''; saveCust(true); render();
   if (!silent) toast('New customer. Offers reset');
@@ -776,9 +766,9 @@ async function syncNow(){
         const remoteAt = Number(ac.updatedAt || 0);
         const localAt = Number(S.cust.updatedAt || 0);
         const isDifferentCust = S.cust.id !== String(ac.id);
-        const isNewerOrDifferent = isDifferentCust ? (remoteAt >= localAt || Number(ac.num || 1) > Number(S.cust.num || 1)) : (remoteAt > localAt);
+        const isNewer = remoteAt > localAt;
         const changed = isDifferentCust || S.cust.name !== ac.name || S.cust.disc !== Number(ac.disc || 0) || S.cust.src !== (ac.src || '') || S.cust.kind !== (ac.kind || '') || S.cust.n !== Number(ac.n || 0);
-        if (changed && isNewerOrDifferent){
+        if (changed && isNewer){
           customerSwitched = isDifferentCust;
           S.cust = {id:String(ac.id), num:Number(ac.num || 1), name:ac.name, disc:Number(ac.disc || 0), src:ac.src || '', kind:ac.kind || '', n:Number(ac.n || 0), updatedAt:remoteAt};
           regCust();
