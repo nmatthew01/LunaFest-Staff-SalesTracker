@@ -286,7 +286,7 @@ window.SUPABASE_CONFIG = {
 const KEY = 'salesTrackerLive2';
 const defaults = {
   me: null, mePw: '', goal: 5000000, best: 0,
-  cust: {id:'c1', num:1, name:'Customer 1', disc:0, src:'', kind:'', n:0},
+  cust: {id:'c1', num:1, name:'Customer 1', disc:0, src:'', kind:'', n:0, updatedAt:0},
   accounts: [],
   passwords: {},
   pendingAccounts: [],
@@ -313,7 +313,9 @@ S.products.forEach(p => {
   if (d){ p.demo = d.demo; p.kind = d.kind; p.units = d.units; p.paid = d.paid; p.dnote = d.dnote; if (d.kind === 'offer') p.price = d.price; }
   else p.kind = 'legacy';
 });
-S.cust.id = String(S.cust.id); S.cust.num = S.cust.num || (Number(S.cust.id.replace(/\D/g,'')) || 1);
+S.cust.id = String(S.cust.id);
+S.cust.num = S.cust.num || (Number(String(S.cust.name || '').replace(/\D/g,'')) || 1);
+S.cust.updatedAt = Number(S.cust.updatedAt || 0);
 S.custs = S.custs || {};
 S.log.forEach(e => { if (!e.id){ e.id = uid(); e.synced = false; } if (e.cid != null) e.cid = String(e.cid); });
 let sb = null, sbOn = false, sbBusy = false, sbTimer = null, sbPoll = null, sbChan = null, loginTarget = null;
@@ -333,6 +335,7 @@ function save(instant = false){
   }
 }
 function saveCust(instant = true){
+  S.cust.updatedAt = Date.now();
   S.custDirty = true;
   S.setDirty = true;
   save(instant);
@@ -394,7 +397,7 @@ function sell(pid, d){
 }
 
 function resetCustomerState(){
-  S.cust = {id:uid(), num:1, name:'Customer 1', disc:0, src:'', kind:'', n:0};
+  S.cust = {id:uid(), num:1, name:'Customer 1', disc:0, src:'', kind:'', n:0, updatedAt:Date.now()};
   S.custs = {};
   regCust();
   if ($('msb')) $('msb').value = '';
@@ -577,13 +580,14 @@ $('offers').addEventListener('input', e => {
   if (t) setReward('ms', t, true); else if (S.cust.kind === 'ms') clearReward();
 });
 $('cname').addEventListener('input', e => { S.cust.name = e.target.value.trim() || 'Customer ' + S.cust.num; saveCust(false); });
+$('cname').addEventListener('blur', () => { saveCust(true); });
 $('cnext').addEventListener('click', () => newCustomer());
 $('cclear').addEventListener('click', () => { $('msb').value = ''; clearReward(); });
 
 /* ---------- new customer + RawBT print check ---------- */
 function newCustomer(silent){
   const num = (S.cust.num || 1) + 1;
-  S.cust = {id:uid(), num, name:'Customer ' + num, disc:0, src:'', kind:'', n:0};
+  S.cust = {id:uid(), num, name:'Customer ' + num, disc:0, src:'', kind:'', n:0, updatedAt:Date.now()};
   syncCust(); $('msb').value = ''; saveCust(true); render();
   if (!silent) toast('New customer. Offers reset');
 }
@@ -698,6 +702,7 @@ async function syncNow(){
   if (!sbOn) return;
   if (sbBusy){ syncQueuedAfter = true; return; }
   sbBusy = true;
+  const custStampBeforeSync = S.cust.updatedAt || 0;
   const q = async p => { const r = await p; if (r.error) throw r.error; return r.data || []; };
   try {
     const [sales, custs, mems, sets] = await Promise.all([
@@ -743,18 +748,25 @@ async function syncNow(){
       }
     }
 
-    // 5. Pull settings & shared active customer
+    // 5. Pull settings & shared active customer (only if local user didn't change customer while fetch was in flight)
     const set = sets[0] && sets[0].value;
+    const localChangedMidFlight = (S.cust.updatedAt || 0) > custStampBeforeSync;
+    let customerSwitched = false;
     if (set){
       if (!S.setDirty){
         if (set.goal != null) S.goal = set.goal;
         Object.entries(set.prices || {}).forEach(([id, v]) => { const p = prod(id); if (p && !p.kind) p.price = v; });
       }
-      if (!S.custDirty && set.active_cust && set.active_cust.id){
+      if (!S.custDirty && !localChangedMidFlight && set.active_cust && set.active_cust.id){
         const ac = set.active_cust;
-        const changed = S.cust.id !== String(ac.id) || S.cust.name !== ac.name || S.cust.disc !== Number(ac.disc || 0) || S.cust.src !== (ac.src || '') || S.cust.kind !== (ac.kind || '') || S.cust.n !== Number(ac.n || 0);
-        if (changed){
-          S.cust = {id:String(ac.id), num:Number(ac.num || 1), name:ac.name, disc:Number(ac.disc || 0), src:ac.src || '', kind:ac.kind || '', n:Number(ac.n || 0)};
+        const remoteAt = Number(ac.updatedAt || 0);
+        const localAt = Number(S.cust.updatedAt || 0);
+        const isDifferentCust = S.cust.id !== String(ac.id);
+        const isNewerOrDifferent = isDifferentCust ? (remoteAt >= localAt || Number(ac.num || 1) > Number(S.cust.num || 1)) : (remoteAt > localAt);
+        const changed = isDifferentCust || S.cust.name !== ac.name || S.cust.disc !== Number(ac.disc || 0) || S.cust.src !== (ac.src || '') || S.cust.kind !== (ac.kind || '') || S.cust.n !== Number(ac.n || 0);
+        if (changed && isNewerOrDifferent){
+          customerSwitched = isDifferentCust;
+          S.cust = {id:String(ac.id), num:Number(ac.num || 1), name:ac.name, disc:Number(ac.disc || 0), src:ac.src || '', kind:ac.kind || '', n:Number(ac.n || 0), updatedAt:remoteAt};
           regCust();
           if ($('msb') && S.cust.kind !== 'ms') $('msb').value = '';
         }
@@ -782,6 +794,7 @@ async function syncNow(){
 
     dl.forEach(e => e.synced = true);
     persist();
+    if (customerSwitched && document.activeElement === $('cname')) $('cname').blur();
     if (!(document.activeElement && document.activeElement.tagName === 'INPUT')){ buildCols(); $('goal').value = dot(S.goal); }
     show();
     sbStatus('Supabase synced · ' + fmtTime(Date.now()));
