@@ -127,9 +127,12 @@ u.you{background:var(--accent)}u.bot{background:var(--btn)}
 
 .dn{font-size:13px;color:var(--accent);font-weight:700;text-align:center}.dn:empty{display:none}
 .cust{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px}
-.crow{display:flex;gap:8px;margin-bottom:10px}
+.crow{display:flex;align-items:stretch;gap:8px;margin-bottom:10px}
 .crow input{flex:1;min-width:0;background:var(--bg);border:1px solid var(--line);border-radius:var(--rs);padding:9px 10px;font-weight:700}
 .crow input:focus{outline:2px solid var(--accent)}
+.cbtns{display:flex;flex-direction:column;gap:6px;flex:none}
+.cbtns .sw{width:100%;text-align:center}
+#cprint{background:var(--accent);border-color:var(--accent);color:#fff}
 #csrc{font-size:16px}
 .clr{margin-top:10px;background:none;border:0;color:var(--soft);text-decoration:underline;cursor:pointer;padding:0;font-size:14px}
 .offer{background:#3a2a20;border:1px solid #b0552b;border-radius:var(--r);padding:10px;margin-bottom:8px}
@@ -194,7 +197,13 @@ u.you{background:var(--accent)}u.bot{background:var(--btn)}
 
     <h2>Current customer</h2>
     <div class="cust">
-      <div class="crow"><input id="cname" maxlength="24" aria-label="Customer name"><button class="sw" id="cnext">Next customer</button></div>
+      <div class="crow">
+        <input id="cname" maxlength="24" aria-label="Customer name">
+        <div class="cbtns">
+          <button class="sw" id="cnext">Next customer</button>
+          <button class="sw" id="cprint">Print check</button>
+        </div>
+      </div>
       <div class="kv">
         <div><small>Active discount</small><b id="cdisc">0%</b></div>
         <div><small>Reward from</small><b id="csrc">None</b></div>
@@ -508,13 +517,86 @@ $('cname').addEventListener('input', e => { S.cust.name = e.target.value.trim() 
 $('cnext').addEventListener('click', () => newCustomer());
 $('cclear').addEventListener('click', () => { $('msb').value = ''; clearReward(); });
 
-/* ---------- new customer ---------- */
+/* ---------- new customer + RawBT print check ---------- */
 function newCustomer(silent){
   const num = (S.cust.num || 1) + 1;
   S.cust = {id:uid(), num, name:'Customer ' + num, disc:0, src:'', kind:'', n:0};
   syncCust(); $('msb').value = ''; save(); render();
   if (!silent) toast('New customer. Offers reset');
 }
+
+function printOrderToRawBT(){
+  const cu = S.cust;
+  const cl = S.log.filter(e => e.cid === cu.id);
+  if (!cl.length){
+    toast('No items logged for ' + cu.name);
+    return;
+  }
+
+  const grouped = new Map();
+  cl.forEach(e => {
+    const cur = grouped.get(e.pid) || { pid: e.pid, qty: 0, netTotal: 0, listTotal: 0 };
+    cur.qty += e.d;
+    cur.netTotal += eff(e);
+    cur.listTotal += e.d * e.price;
+    grouped.set(e.pid, cur);
+  });
+
+  const activeItems = [...grouped.values()].filter(x => x.qty > 0);
+  if (!activeItems.length){
+    toast('No active items to print');
+    return;
+  }
+
+  const W = 32; // 58mm thermal paper width
+  const line = '-'.repeat(W) + '\n';
+  const lr = (left, right) => {
+    const gap = Math.max(1, W - left.length - right.length);
+    return left + ' '.repeat(gap) + right + '\n';
+  };
+  const center = txt => ' '.repeat(Math.max(0, Math.floor((W - txt.length) / 2))) + txt + '\n';
+
+  const now = new Date();
+  const dateStr = now.toLocaleDateString('id-ID', { day: '2-digit', month: 'short' }) + ' ' + fmtTime(now.getTime());
+  const grandTotal = activeItems.reduce((a, x) => a + x.netTotal, 0);
+  const totalSaved = activeItems.reduce((a, x) => a + (x.listTotal - x.netTotal), 0);
+
+  let receipt = '';
+  receipt += center('LUNAFEST');
+  receipt += center('SALES RECEIPT');
+  receipt += line;
+  receipt += lr('Cust : ' + cu.name.slice(0, 14), dateStr);
+  receipt += `Staff: ${(S.me || '-').slice(0, 24)}\n`;
+  if (cu.disc > 0) receipt += `Disc : ${cu.disc}% (${cu.src})\n`;
+  receipt += line;
+
+  activeItems.forEach(item => {
+    const p = prod(item.pid) || { name: item.pid };
+    const priceStr = 'Rp' + dot(item.netTotal);
+    const label = `${p.name} x${item.qty}`;
+    if (label.length + priceStr.length + 1 <= W){
+      receipt += lr(label, priceStr);
+    } else {
+      receipt += label.slice(0, W) + '\n';
+      receipt += lr('', priceStr);
+    }
+  });
+
+  receipt += line;
+  if (totalSaved > 0){
+    receipt += lr('Saved:', '-Rp' + dot(totalSaved));
+  }
+  receipt += lr('TOTAL:', 'Rp' + dot(grandTotal));
+  receipt += line;
+  receipt += center('Terima kasih sudah order!');
+  receipt += '\n\n\n\n';
+
+  const encodedText = encodeURIComponent(receipt);
+  const intentUrl = `intent:${encodedText}#Intent;scheme=rawbt;package=ru.a402d.rawbtprinter;end;`;
+  window.location.href = intentUrl;
+}
+
+$('cprint').addEventListener('click', printOrderToRawBT);
 
 /* ---------- Supabase sync ---------- */
 const SUPABASE_URL = ((window.SUPABASE_CONFIG || {}).url || '').trim();
