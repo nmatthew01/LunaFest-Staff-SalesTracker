@@ -137,9 +137,12 @@ u.you{background:var(--accent)}u.bot{background:var(--btn)}
 .dn{font-size:13px;color:var(--accent);font-weight:700;text-align:center}.dn:empty{display:none}
 .cust{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px}
 .crow{display:grid;grid-template-columns:1.35fr 1fr;gap:8px;margin-bottom:10px}
-.crow input{grid-row:span 2;min-width:0;background:var(--bg);border:1px solid var(--line);border-radius:var(--rs);padding:10px 12px;font-size:17px;font-weight:700}
+.cfield{grid-row:span 2;position:relative;display:flex;min-width:0}
+.crow input{width:100%;min-width:0;background:var(--bg);border:1px solid var(--line);border-radius:var(--rs);padding:10px 38px 10px 12px;font-size:17px;font-weight:700}
 .crow input:focus{outline:2px solid var(--accent)}
-.crow button{width:100%;padding:9px 10px;font-size:14px}
+.cfield .cref{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:28px;height:28px;padding:0;border:0;border-radius:6px;background:transparent;color:var(--soft);font-size:18px;font-weight:700;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.cfield .cref:active{color:var(--ink);background:rgba(255,255,255,.08)}
+.crow > button{width:100%;padding:9px 10px;font-size:14px}
 .cacts{display:flex;justify-content:space-between;align-items:center;margin-top:10px}
 #csrc{font-size:16px}
 .clr{margin-top:10px;background:none;border:0;color:var(--soft);text-decoration:underline;cursor:pointer;padding:0;font-size:14px}
@@ -219,7 +222,10 @@ u.you{background:var(--accent)}u.bot{background:var(--btn)}
     <h2>Current customer</h2>
     <div class="cust">
       <div class="crow">
-        <input id="cname" maxlength="24" aria-label="Customer name">
+        <div class="cfield">
+          <input id="cname" maxlength="24" aria-label="Customer name">
+          <button type="button" class="cref" id="crefresh" title="Refresh customer" aria-label="Refresh customer">↻</button>
+        </div>
         <button class="sw" id="cnext">Next customer</button>
         <button class="sw pri" id="cprint">Print check</button>
       </div>
@@ -581,6 +587,12 @@ $('offers').addEventListener('input', e => {
 });
 $('cname').addEventListener('input', e => { S.cust.name = e.target.value.trim() || 'Customer ' + S.cust.num; saveCust(false); });
 $('cname').addEventListener('blur', () => { saveCust(true); });
+$('crefresh').addEventListener('click', () => {
+  if ($('cname') === document.activeElement) $('cname').blur();
+  S.custDirty = false;
+  syncNow();
+  toast('Refreshed');
+});
 $('cnext').addEventListener('click', () => newCustomer());
 $('cclear').addEventListener('click', () => { $('msb').value = ''; clearReward(); });
 
