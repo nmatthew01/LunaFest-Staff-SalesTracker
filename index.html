@@ -130,9 +130,9 @@ u.you{background:var(--accent)}u.bot{background:var(--btn)}
 .crow{display:flex;align-items:stretch;gap:8px;margin-bottom:10px}
 .crow input{flex:1;min-width:0;background:var(--bg);border:1px solid var(--line);border-radius:var(--rs);padding:9px 10px;font-weight:700}
 .crow input:focus{outline:2px solid var(--accent)}
-.cbtns{display:flex;flex-direction:column;gap:6px;flex:none}
-.cbtns .sw{width:100%;text-align:center}
-#cprint{background:var(--accent);border-color:var(--accent);color:#fff}
+.cbtns{display:flex;flex-direction:column;gap:6px;flex:none;width:132px}
+.cbtns .sw{width:100%;text-align:center;display:block}
+#cprint{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
 #csrc{font-size:16px}
 .clr{margin-top:10px;background:none;border:0;color:var(--soft);text-decoration:underline;cursor:pointer;padding:0;font-size:14px}
 .offer{background:#3a2a20;border:1px solid #b0552b;border-radius:var(--r);padding:10px;margin-bottom:8px}
@@ -200,8 +200,8 @@ u.you{background:var(--accent)}u.bot{background:var(--btn)}
       <div class="crow">
         <input id="cname" maxlength="24" aria-label="Customer name">
         <div class="cbtns">
-          <button class="sw" id="cnext">Next customer</button>
-          <button class="sw" id="cprint">Print check</button>
+          <button type="button" class="sw" id="cnext">Next customer</button>
+          <button type="button" class="sw" id="cprint">Print check</button>
         </div>
       </div>
       <div class="kv">
