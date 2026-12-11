@@ -363,13 +363,28 @@ function sell(pid, d){
   toast('+' + n + ' ' + p.name + (!offer && c.disc ? ' · ' + c.disc + '% off the total' : (disc ? ' · ' + disc + '% off' : '')));
 }
 
+function resetCustomerState(){
+  S.cust = {id:uid(), num:1, name:'Customer 1', disc:0, src:'', kind:'', n:0};
+  S.custs = {};
+  regCust();
+  if ($('msb')) $('msb').value = '';
+  if ($('cname')) syncCust();
+}
+
 function login(name, pw){
   S.me = name;
   S.mePw = String(pw ?? '').trim();
   loginTarget = null;
   $('pwbox').classList.add('hide');
   $('pwinput').value = '';
-  if (S.cust.disc || S.log.some(e => e.cid === S.cust.id)) newCustomer(true); else save();
+  if (S.log.length === 0 && Object.keys(S.custs).length <= 1 && !S.cust.disc){
+    resetCustomerState();
+    save();
+  } else if (S.cust.disc || S.log.some(e => e.cid === S.cust.id)){
+    newCustomer(true);
+  } else {
+    save();
+  }
   show();
   window.scrollTo(0,0);
 }
@@ -595,7 +610,12 @@ async function syncNow(){
     Object.keys(S.custs).forEach(id => { if (S.custs[id].sync !== false && !remCustIds.has(id)) delete S.custs[id]; });
     custs.forEach(r => { const l = S.custs[r.id]; if (!l || l.sync !== false) S.custs[r.id] = {name:r.name, disc:Number(r.discount_pct), src:r.reward_source || '', kind:r.reward_kind || '', n:r.reward_n || 0, sync:true}; });
 
-    // 3. Pull members & passwords: Supabase is source of truth
+    // 3. Full wipe detection: if Supabase has 0 sales and 0 customers (and no unsynced local sales), reset customer counter to Customer 1
+    if (sales.length === 0 && custs.length === 0 && S.log.length === 0){
+      resetCustomerState();
+    }
+
+    // 4. Pull members & passwords: Supabase is source of truth
     const remoteNames = mems.map(m => m.name);
     const pending = S.pendingAccounts.filter(n => !remoteNames.includes(n));
     S.accounts = [...remoteNames, ...pending];
@@ -611,22 +631,25 @@ async function syncNow(){
         const kickedName = S.me;
         S.me = null;
         S.mePw = '';
-        toast('Password updated for ' + kickedName + '. Please sign in again.', 3500);
+        toast('Session ended for ' + kickedName + '. Please sign in again.', 3500);
       }
     }
 
-    // 4. Pull settings
+    // 5. Pull settings
     const set = sets[0] && sets[0].value;
     if (set && !S.setDirty){
       if (set.goal != null) S.goal = set.goal;
       Object.entries(set.prices || {}).forEach(([id, v]) => { const p = prod(id); if (p && !p.kind) p.price = v; });
     }
 
-    // 5. Push only new/unsynced local changes
+    // 6. Push only new/unsynced local changes (only upload customer once sales/rewards exist or active session)
     const dl = S.log.filter(e => e.synced === false);
     if (dl.length) await q(sb.from('sales').upsert(dl.map(toRow)));
     const dc = Object.entries(S.custs).filter(([, c]) => c.sync === false);
-    if (dc.length) await q(sb.from('customers').upsert(dc.map(([id, c]) => ({id, name:c.name, discount_pct:c.disc, reward_source:c.src, reward_kind:c.kind, reward_n:c.n, updated_at:new Date().toISOString()}))));
+    if (dc.length && (sales.length > 0 || custs.length > 0 || dl.length > 0 || S.cust.disc > 0 || S.cust.num > 1)){
+      await q(sb.from('customers').upsert(dc.map(([id, c]) => ({id, name:c.name, discount_pct:c.disc, reward_source:c.src, reward_kind:c.kind, reward_n:c.n, updated_at:new Date().toISOString()}))));
+      dc.forEach(([, c]) => c.sync = true);
+    }
     if (pending.length){
       await q(sb.from('members').upsert(pending.map(name => ({name, password: String(S.passwords[name] ?? '').trim()}))));
       S.pendingAccounts = [];
@@ -637,7 +660,7 @@ async function syncNow(){
       S.setDirty = false;
     }
 
-    dl.forEach(e => e.synced = true); dc.forEach(([, c]) => c.sync = true);
+    dl.forEach(e => e.synced = true);
     persist();
     if (!(document.activeElement && document.activeElement.tagName === 'INPUT')){ buildCols(); $('goal').value = dot(S.goal); }
     show();
@@ -676,7 +699,6 @@ async function submitPassword(){
     $('pwinput').focus();
     return;
   }
-  // Fetch latest password from Supabase before verifying so Sheet edits take effect immediately
   if (sbOn){
     try {
       const res = await sb.from('members').select('password').eq('name', name).maybeSingle();
@@ -767,13 +789,12 @@ $('reset').addEventListener('click', async () => {
   const b = $('reset');
   if (b.dataset.arm){
     S.log = [];
-    S.custs = {};
     S.accounts = [];
     S.passwords = {};
     S.pendingAccounts = [];
     S.me = null;
     S.mePw = '';
-    S.cust = {id:uid(), num:1, name:'Customer 1', disc:0, src:'', kind:'', n:0};
+    resetCustomerState();
     if (sbOn){
       await sb.from('sales').delete().neq('id','');
       await sb.from('customers').delete().neq('id','');
