@@ -66,6 +66,7 @@ h2{margin:22px 2px 8px;font-size:18px;font-weight:700;letter-spacing:.03em;text-
 .top .t span{display:block;font-size:15px;color:var(--soft)}
 .top .t b{font-size:22px;font-weight:700}
 .sw{border:1px solid var(--line);background:var(--surface);border-radius:var(--rs);padding:7px 14px;font-weight:500;cursor:pointer}
+.sw.pri{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
 
 /* product menu */
 .menu{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
@@ -107,13 +108,13 @@ details.card .in{padding-bottom:14px}
 .sb-stat{font-size:13px}
 .sb-stat.bad{color:var(--bad);font-weight:700}
 
-/* demo sheet */
+/* demo & receipt sheets */
 .sheet{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center}
 .sheet-in{background:var(--surface);width:100%;max-width:480px;max-height:92%;overflow-y:auto;border-radius:14px 14px 0 0;padding:16px 14px calc(16px + env(safe-area-inset-bottom,0px))}
 .sheet-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
 .sheet-top b{font-size:20px;font-weight:700}
 .sbtns{display:flex;gap:6px}
-#sheet-sell{background:var(--plus);border-color:var(--plus);color:#fff}
+#sheet-sell,#chk-print-btn{background:var(--plus);border-color:var(--plus);color:#fff}
 .sheet-top button{border:1px solid var(--line);background:var(--bg);border-radius:var(--rs);padding:6px 14px;font-weight:500;cursor:pointer}
 .bstart{font-size:15px;color:var(--soft);margin-bottom:8px;display:flex;gap:5px;align-items:center;min-height:20px}
 .bgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
@@ -135,9 +136,10 @@ u.you{background:var(--accent)}u.bot{background:var(--btn)}
 
 .dn{font-size:13px;color:var(--accent);font-weight:700;text-align:center}.dn:empty{display:none}
 .cust{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px}
-.crow{display:flex;gap:8px;margin-bottom:10px}
-.crow input{flex:1;min-width:0;background:var(--bg);border:1px solid var(--line);border-radius:var(--rs);padding:9px 10px;font-weight:700}
+.crow{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.crow input{flex:1 1 130px;min-width:0;background:var(--bg);border:1px solid var(--line);border-radius:var(--rs);padding:9px 10px;font-weight:700}
 .crow input:focus{outline:2px solid var(--accent)}
+.cacts{display:flex;justify-content:space-between;align-items:center;margin-top:10px}
 #csrc{font-size:16px}
 .clr{margin-top:10px;background:none;border:0;color:var(--soft);text-decoration:underline;cursor:pointer;padding:0;font-size:14px}
 .offer{background:#3a2a20;border:1px solid #b0552b;border-radius:var(--r);padding:10px;margin-bottom:8px}
@@ -162,6 +164,30 @@ u.you{background:var(--accent)}u.bot{background:var(--btn)}
 .ltbl small{display:block;color:var(--soft);font-size:12px}
 .ltbl .ok{color:var(--accent);font-weight:700}.ltbl .bad{color:var(--bad);font-weight:700}
 .btn:disabled{opacity:.3;cursor:not-allowed;filter:none}
+
+/* check / receipt paper preview */
+.paper{background:#faf6ee;color:#1b1f25;border-radius:var(--rs);padding:18px 16px;font-family:"Courier New",Courier,monospace;font-size:14px;line-height:1.45;box-shadow:0 4px 16px rgba(0,0,0,.35)}
+.paper-hd{text-align:center;border-bottom:1px dashed #8a7f70;padding-bottom:10px;margin-bottom:10px}
+.paper-hd b{display:block;font-size:17px;letter-spacing:.06em}
+.paper-meta{font-size:12px;color:#4a433b;margin-bottom:10px;border-bottom:1px dashed #8a7f70;padding-bottom:8px}
+.paper-meta div{display:flex;justify-content:space-between}
+.paper-items{width:100%;border-collapse:collapse;margin-bottom:10px}
+.paper-items td{padding:3px 0;vertical-align:top}
+.paper-items td:last-child{text-align:right;white-space:nowrap}
+.paper-items small{display:block;font-size:12px;color:#5c5349}
+.paper-tot{border-top:1px dashed #8a7f70;padding-top:8px}
+.paper-tot div{display:flex;justify-content:space-between;margin:2px 0}
+.paper-tot .grand{font-weight:700;font-size:16px;border-top:1px solid #1b1f25;padding-top:6px;margin-top:6px}
+.paper-ft{text-align:center;font-size:12px;color:#5c5349;margin-top:12px;padding-top:8px;border-top:1px dashed #8a7f70}
+
+@media print{
+  body{background:#fff!important;color:#000!important;display:block!important}
+  .app,.toast,#sheet{display:none!important}
+  #check-sheet{position:static!important;background:none!important;display:block!important;padding:0!important}
+  #check-sheet .sheet-in{max-width:100%!important;max-height:none!important;background:none!important;padding:0!important;box-shadow:none!important}
+  #check-sheet .sheet-top{display:none!important}
+  .paper{box-shadow:none!important;border-radius:0!important;padding:0!important;background:#fff!important;color:#000!important}
+}
 </style>
 </head>
 <body>
@@ -215,7 +241,11 @@ u.you{background:var(--accent)}u.bot{background:var(--btn)}
 
     <h2>Current customer</h2>
     <div class="cust">
-      <div class="crow"><input id="cname" maxlength="24" aria-label="Customer name"><button class="sw" id="cnext">Next customer</button></div>
+      <div class="crow">
+        <input id="cname" maxlength="24" aria-label="Customer name">
+        <button class="sw pri" id="cprint">Print check</button>
+        <button class="sw" id="cnext">Next customer</button>
+      </div>
       <div class="kv">
         <div><small>Active discount</small><b id="cdisc">0%</b></div>
         <div><small>Reward from</small><b id="csrc">None</b></div>
@@ -223,7 +253,9 @@ u.you{background:var(--accent)}u.bot{background:var(--btn)}
         <div><small>Discount given</small><b id="csaved">Rp0</b></div>
       </div>
       <p class="note" style="margin:8px 0 0">The discount applies to the customer's whole product total. Game entries are never discounted. Next customer clears the reward and the game offer selections.</p>
-      <button class="clr" id="cclear">Clear discount</button>
+      <div class="cacts">
+        <button class="clr" id="cclear" style="margin:0">Clear discount</button>
+      </div>
     </div>
 
     <h2>Product menu</h2>
@@ -246,6 +278,21 @@ u.you{background:var(--accent)}u.bot{background:var(--btn)}
       <button id="reset">Reset all</button>
     </div>
   </section>
+</div>
+
+<!-- Check / Receipt preview sheet -->
+<div class="sheet hide" id="check-sheet">
+  <div class="sheet-in">
+    <div class="sheet-top">
+      <b>Customer Check</b>
+      <span class="sbtns">
+        <button id="chk-copy-btn">Copy text</button>
+        <button id="chk-print-btn">Print</button>
+        <button id="chk-close-btn">Close</button>
+      </span>
+    </div>
+    <div id="check-paper" class="paper"></div>
+  </div>
 </div>
 
 <div class="sheet hide" id="sheet">
@@ -552,6 +599,87 @@ $('cname').addEventListener('input', e => { S.cust.name = e.target.value.trim() 
 $('cnext').addEventListener('click', () => newCustomer());
 $('cclear').addEventListener('click', () => { $('msb').value = ''; clearReward(); });
 
+/* ---------- print / view customer check ---------- */
+let lastCheckText = '';
+function buildCheckData(){
+  const cu = S.cust;
+  const entries = S.log.filter(e => e.cid === cu.id);
+  const grouped = new Map();
+  entries.forEach(e => {
+    const key = e.pid + ':' + (e.paid ?? e.price);
+    const cur = grouped.get(key) || {pid:e.pid, name:(prod(e.pid)||{}).name || e.pid, qty:0, list:0, paid:0, offer:isOffer(e) || legacyCut(e)};
+    cur.qty += e.d;
+    cur.list += e.d * e.price;
+    cur.paid += eff(e);
+    grouped.set(key, cur);
+  });
+  const lines = [...grouped.values()].filter(x => x.qty > 0);
+  const subtotal = lines.reduce((a, x) => a + x.list, 0);
+  const total = lines.reduce((a, x) => a + x.paid, 0);
+  const saved = Math.max(0, subtotal - total);
+  const nowStr = new Date().toLocaleString('id-ID', {day:'2-digit', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit'});
+  return {cu, lines, subtotal, total, saved, nowStr};
+}
+function openCheck(){
+  const {cu, lines, subtotal, total, saved, nowStr} = buildCheckData();
+  if (!lines.length){
+    toast('No items logged for ' + cu.name + ' yet');
+    return;
+  }
+  const rowsHtml = lines.map(l => `
+    <tr>
+      <td>${l.qty}x ${esc(l.name)}${!l.offer && cu.disc ? `<small>Discount ${cu.disc}% applied</small>` : ''}</td>
+      <td>${rp(l.paid)}</td>
+    </tr>`).join('');
+  $('check-paper').innerHTML = `
+    <div class="paper-hd">
+      <b>CUSTOMER CHECK</b>
+      <span>Team Sales Receipt</span>
+    </div>
+    <div class="paper-meta">
+      <div><span>Customer:</span><span>${esc(cu.name)}</span></div>
+      <div><span>Cashier:</span><span>${esc(S.me || '-')}</span></div>
+      <div><span>Date:</span><span>${esc(nowStr)}</span></div>
+      ${cu.disc ? `<div><span>Reward:</span><span>${esc(cu.src || (cu.disc + '%'))}</span></div>` : ''}
+    </div>
+    <table class="paper-items">${rowsHtml}</table>
+    <div class="paper-tot">
+      <div><span>Subtotal</span><span>${rp(subtotal)}</span></div>
+      ${saved > 0 ? `<div><span>Discount saved</span><span>−${rp(saved)}</span></div>` : ''}
+      <div class="grand"><span>TOTAL</span><span>${rp(total)}</span></div>
+    </div>
+    <div class="paper-ft">Thank you for playing!</div>`;
+
+  lastCheckText = [
+    'CUSTOMER CHECK',
+    `Customer: ${cu.name}`,
+    `Cashier: ${S.me || '-'}`,
+    `Date: ${nowStr}`,
+    cu.disc ? `Reward: ${cu.src || (cu.disc + '%')}` : '',
+    '------------------------',
+    ...lines.map(l => `${l.qty}x ${l.name} — ${rp(l.paid)}`),
+    '------------------------',
+    `Subtotal: ${rp(subtotal)}`,
+    saved > 0 ? `Discount saved: -${rp(saved)}` : '',
+    `TOTAL: ${rp(total)}`
+  ].filter(Boolean).join('\n');
+
+  $('check-sheet').classList.remove('hide');
+}
+function closeCheck(){ $('check-sheet').classList.add('hide'); }
+$('cprint').addEventListener('click', openCheck);
+$('chk-close-btn').addEventListener('click', closeCheck);
+$('check-sheet').addEventListener('click', e => { if (e.target === $('check-sheet')) closeCheck(); });
+$('chk-print-btn').addEventListener('click', () => window.print());
+$('chk-copy-btn').addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText(lastCheckText);
+    toast('Check copied to clipboard');
+  } catch(e){
+    toast('Could not copy automatically');
+  }
+});
+
 /* ---------- new customer ---------- */
 function newCustomer(silent){
   const num = (S.cust.num || 1) + 1;
@@ -822,7 +950,12 @@ function closeDemo(){ bstop(); $('sheet').classList.add('hide'); }
 $('sheet-x').addEventListener('click', closeDemo);
 $('sheet-sell').addEventListener('click', () => { if (demoPid) sell(demoPid, 1); });
 $('sheet').addEventListener('click', e => { if (e.target === $('sheet')) closeDemo(); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('sheet').classList.contains('hide')) closeDemo(); });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape'){
+    if (!$('check-sheet').classList.contains('hide')) closeCheck();
+    if (!$('sheet').classList.contains('hide')) closeDemo();
+  }
+});
 
 const SP = {4:2, 7:-2, 10:3, 13:-3, 16:2, 18:-3};
 let bp = [0,0], bm = ['',''], bbusy = false, bdone = false;
