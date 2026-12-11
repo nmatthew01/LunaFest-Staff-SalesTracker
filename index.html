@@ -316,13 +316,27 @@ S.products.forEach(p => {
 S.cust.id = String(S.cust.id); S.cust.num = S.cust.num || (Number(S.cust.id.replace(/\D/g,'')) || 1);
 S.custs = S.custs || {};
 S.log.forEach(e => { if (!e.id){ e.id = uid(); e.synced = false; } if (e.cid != null) e.cid = String(e.cid); });
-let sb = null, sbOn = false, sbBusy = false, sbTimer = null, sbPoll = null, loginTarget = null;
+let sb = null, sbOn = false, sbBusy = false, sbTimer = null, sbPoll = null, sbChan = null, loginTarget = null;
 function persist(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} }
 function regCust(){
   const c = S.cust, o = S.custs[c.id], f = x => JSON.stringify([x.name, x.disc, x.src, x.kind, x.n]);
   if (!o || f(o) !== f(c)) S.custs[c.id] = {name:c.name, disc:c.disc, src:c.src, kind:c.kind, n:c.n, sync:false};
 }
-function save(){ regCust(); persist(); queueSync(); }
+function save(instant = false){
+  regCust();
+  persist();
+  if (instant){
+    clearTimeout(sbTimer);
+    syncNow();
+  } else {
+    queueSync();
+  }
+}
+function saveCust(instant = true){
+  S.custDirty = true;
+  S.setDirty = true;
+  save(instant);
+}
 regCust();
 
 const $ = id => document.getElementById(id);
@@ -360,15 +374,22 @@ function sell(pid, d){
     o.undone = true; o.synced = false;
     S.log.unshift({id:uid(), synced:false, t:Date.now(), member:who, pid, d:-o.d, price:o.price, paid:o.paid, disc:o.disc, cid:o.cid, cust:o.cust});
     let note = '';
-    if ((pid === 'mg' || pid === 'ms') && c.kind === pid){ Object.assign(c, {disc:0, src:'', kind:'', n:0}); $('msb').value = ''; note = ' · discount reversed'; }
-    save(); render(); toast('Removed ' + o.d + ' · ' + p.name + note); return;
+    if ((pid === 'mg' || pid === 'ms') && c.kind === pid){
+      Object.assign(c, {disc:0, src:'', kind:'', n:0});
+      $('msb').value = '';
+      note = ' · discount reversed';
+      saveCust(true);
+    } else {
+      save(true);
+    }
+    render(); toast('Removed ' + o.d + ' · ' + p.name + note); return;
   }
   if ((pid === 'mg' || pid === 'ms') && c.kind !== pid){ toast('Pick the discount first'); return; }
   const n = p.units || 1, offer = p.kind === 'offer';
   const disc = offer ? (p.dnote || 0) : 0;
   const paid = offer ? (p.paid ?? p.price) : p.price;
   S.log.unshift({id:uid(), synced:false, t:Date.now(), member:who, pid, d:n, price:p.price, paid, disc, cid:c.id, cust:c.name});
-  save(); render();
+  save(true); render();
   toast('+' + n + ' ' + p.name + (!offer && c.disc ? ' · ' + c.disc + '% off the total' : (disc ? ' · ' + disc + '% off' : '')));
 }
 
@@ -388,11 +409,9 @@ function login(name, pw){
   $('pwinput').value = '';
   if (S.log.length === 0 && Object.keys(S.custs).length <= 1 && !S.cust.disc){
     resetCustomerState();
-    save();
-  } else if (S.cust.disc || S.log.some(e => e.cid === S.cust.id)){
-    newCustomer(true);
+    save(true);
   } else {
-    save();
+    save(true);
   }
   show();
   window.scrollTo(0,0);
@@ -535,14 +554,14 @@ function buildOffers(){
     ${oRow('ms','Entry','Rp10.000','Plays')}
   </div>`;
 }
-function clearReward(){ Object.assign(S.cust, {disc:0, src:'', kind:'', n:0}); save(); render(); }
+function clearReward(){ Object.assign(S.cust, {disc:0, src:'', kind:'', n:0}); saveCust(true); render(); }
 function setReward(kind, n, force){
   const c = S.cust;
   if (!force && c.kind === kind && c.n === n){ clearReward(); return; }
   c.kind = kind; c.n = n;
   c.disc = kind === 'mg' ? Math.min(20, n*5) : Math.min(100, n);
   c.src = kind === 'mg' ? `Moonball · ${n} goal${n>1?'s':''}` : `Moonshine · ${n} pts`;
-  save(); render(); toast(c.disc + '% discount for ' + c.name);
+  saveCust(true); render(); toast(c.disc + '% discount for ' + c.name);
 }
 function syncCust(){ $('cname').value = S.cust.name; }
 $('offers').addEventListener('click', e => {
@@ -557,7 +576,7 @@ $('offers').addEventListener('input', e => {
   const v = num(e.target.value), t = TIERS.filter(x => x <= v).pop();
   if (t) setReward('ms', t, true); else if (S.cust.kind === 'ms') clearReward();
 });
-$('cname').addEventListener('input', e => { S.cust.name = e.target.value.trim() || 'Customer ' + S.cust.num; save(); });
+$('cname').addEventListener('input', e => { S.cust.name = e.target.value.trim() || 'Customer ' + S.cust.num; saveCust(false); });
 $('cnext').addEventListener('click', () => newCustomer());
 $('cclear').addEventListener('click', () => { $('msb').value = ''; clearReward(); });
 
@@ -565,7 +584,7 @@ $('cclear').addEventListener('click', () => { $('msb').value = ''; clearReward()
 function newCustomer(silent){
   const num = (S.cust.num || 1) + 1;
   S.cust = {id:uid(), num, name:'Customer ' + num, disc:0, src:'', kind:'', n:0};
-  syncCust(); $('msb').value = ''; save(); render();
+  syncCust(); $('msb').value = ''; saveCust(true); render();
   if (!silent) toast('New customer. Offers reset');
 }
 
@@ -645,7 +664,7 @@ $('cprint').addEventListener('click', printOrderToRawBT);
 /* ---------- Supabase sync ---------- */
 const SUPABASE_URL = ((window.SUPABASE_CONFIG || {}).url || '').trim();
 const SUPABASE_ANON_KEY = ((window.SUPABASE_CONFIG || {}).anonKey || '').trim();
-let lastErrToast = 0;
+let lastErrToast = 0, syncQueuedAfter = false;
 function sbStatus(msg, bad){
   ['sb-stat', 'sb-login-stat'].forEach(id => {
     const el = $(id);
@@ -665,12 +684,19 @@ function sbConnect(url, key){
   if (!window.supabase){ sbStatus('Supabase library failed to load.', true); return; }
   try { sb = window.supabase.createClient(url, key); } catch(e){ sbStatus('Supabase URL or key invalid.', true); return; }
   sbOn = true;
-  clearInterval(sbPoll); sbPoll = setInterval(() => { if (!document.hidden) syncNow(); }, 10000);
+  clearInterval(sbPoll); sbPoll = setInterval(() => { if (!document.hidden) syncNow(); }, 1000);
+  if (sbChan){ try { sb.removeChannel(sbChan); } catch(e){} }
+  sbChan = sb.channel('live-sync')
+    .on('postgres_changes', {event:'*', schema:'public', table:'settings'}, () => syncNow())
+    .on('postgres_changes', {event:'*', schema:'public', table:'customers'}, () => syncNow())
+    .on('postgres_changes', {event:'*', schema:'public', table:'sales'}, () => syncNow())
+    .subscribe();
   sbStatus('Connecting to Supabase…'); syncNow();
 }
-function queueSync(){ if (!sbOn) return; clearTimeout(sbTimer); sbTimer = setTimeout(syncNow, 700); }
+function queueSync(){ if (!sbOn) return; clearTimeout(sbTimer); sbTimer = setTimeout(syncNow, 300); }
 async function syncNow(){
-  if (!sbOn || sbBusy) return;
+  if (!sbOn) return;
+  if (sbBusy){ syncQueuedAfter = true; return; }
   sbBusy = true;
   const q = async p => { const r = await p; if (r.error) throw r.error; return r.data || []; };
   try {
@@ -693,7 +719,7 @@ async function syncNow(){
     custs.forEach(r => { const l = S.custs[r.id]; if (!l || l.sync !== false) S.custs[r.id] = {name:r.name, disc:Number(r.discount_pct), src:r.reward_source || '', kind:r.reward_kind || '', n:r.reward_n || 0, sync:true}; });
 
     // 3. Full wipe detection: if Supabase has 0 sales and 0 customers (and no unsynced local sales), reset customer counter to Customer 1
-    if (sales.length === 0 && custs.length === 0 && S.log.length === 0){
+    if (sales.length === 0 && custs.length === 0 && S.log.length === 0 && !S.custDirty){
       resetCustomerState();
     }
 
@@ -717,18 +743,29 @@ async function syncNow(){
       }
     }
 
-    // 5. Pull settings
+    // 5. Pull settings & shared active customer
     const set = sets[0] && sets[0].value;
-    if (set && !S.setDirty){
-      if (set.goal != null) S.goal = set.goal;
-      Object.entries(set.prices || {}).forEach(([id, v]) => { const p = prod(id); if (p && !p.kind) p.price = v; });
+    if (set){
+      if (!S.setDirty){
+        if (set.goal != null) S.goal = set.goal;
+        Object.entries(set.prices || {}).forEach(([id, v]) => { const p = prod(id); if (p && !p.kind) p.price = v; });
+      }
+      if (!S.custDirty && set.active_cust && set.active_cust.id){
+        const ac = set.active_cust;
+        const changed = S.cust.id !== String(ac.id) || S.cust.name !== ac.name || S.cust.disc !== Number(ac.disc || 0) || S.cust.src !== (ac.src || '') || S.cust.kind !== (ac.kind || '') || S.cust.n !== Number(ac.n || 0);
+        if (changed){
+          S.cust = {id:String(ac.id), num:Number(ac.num || 1), name:ac.name, disc:Number(ac.disc || 0), src:ac.src || '', kind:ac.kind || '', n:Number(ac.n || 0)};
+          regCust();
+          if ($('msb') && S.cust.kind !== 'ms') $('msb').value = '';
+        }
+      }
     }
 
-    // 6. Push only new/unsynced local changes (only upload customer once sales/rewards exist or active session)
+    // 6. Push only new/unsynced local changes
     const dl = S.log.filter(e => e.synced === false);
     if (dl.length) await q(sb.from('sales').upsert(dl.map(toRow)));
     const dc = Object.entries(S.custs).filter(([, c]) => c.sync === false);
-    if (dc.length && (sales.length > 0 || custs.length > 0 || dl.length > 0 || S.cust.disc > 0 || S.cust.num > 1)){
+    if (dc.length && (sales.length > 0 || custs.length > 0 || dl.length > 0 || S.custDirty || S.cust.disc > 0 || S.cust.num > 1)){
       await q(sb.from('customers').upsert(dc.map(([id, c]) => ({id, name:c.name, discount_pct:c.disc, reward_source:c.src, reward_kind:c.kind, reward_n:c.n, updated_at:new Date().toISOString()}))));
       dc.forEach(([, c]) => c.sync = true);
     }
@@ -736,10 +773,11 @@ async function syncNow(){
       await q(sb.from('members').upsert(pending.map(name => ({name, password: String(S.passwords[name] ?? '').trim()}))));
       S.pendingAccounts = [];
     }
-    if (S.setDirty || !set){
+    if (S.setDirty || S.custDirty || !set){
       const prices = {}; S.products.filter(p => !p.kind).forEach(p => prices[p.id] = p.price);
-      await q(sb.from('settings').upsert({key:'app', value:{goal:S.goal, prices}, updated_at:new Date().toISOString()}));
+      await q(sb.from('settings').upsert({key:'app', value:{goal:S.goal, prices, active_cust:S.cust}, updated_at:new Date().toISOString()}));
       S.setDirty = false;
+      S.custDirty = false;
     }
 
     dl.forEach(e => e.synced = true);
@@ -750,7 +788,10 @@ async function syncNow(){
   } catch(err){
     const m = String((err && err.message) || err);
     sbStatus('Sync error: ' + m, true);
-  } finally { sbBusy = false; }
+  } finally {
+    sbBusy = false;
+    if (syncQueuedAfter){ syncQueuedAfter = false; syncNow(); }
+  }
 }
 function initSB(){
   if (!SUPABASE_URL || !SUPABASE_ANON_KEY){ sbStatus('Local mode (no Supabase key)'); return; }
@@ -857,14 +898,14 @@ $('cols').addEventListener('focusin', e => {
 $('cols').addEventListener('focusout', e => {
   const i = e.target.closest('[data-price]'); if (!i) return;
   const p = prod(i.dataset.price), v = num(i.value);
-  if (v !== p.price){ p.price = v; S.setDirty = true; save(); toast('Price updated. New sales use ' + rp(v)); }
+  if (v !== p.price){ p.price = v; S.setDirty = true; save(true); toast('Price updated. New sales use ' + rp(v)); }
   i.value = rp(p.price);
 });
 $('cols').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset.price) e.target.blur(); });
 
 $('goal').addEventListener('focus', e => { e.target.value = S.goal; e.target.select(); });
 $('goal').addEventListener('input', e => { S.goal = num(e.target.value); S.setDirty = true; save(); render(); });
-$('goal').addEventListener('blur', e => { e.target.value = dot(S.goal); });
+$('goal').addEventListener('blur', e => { e.target.value = dot(S.goal); save(true); });
 $('goal').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); });
 
 $('reset').addEventListener('click', async () => {
@@ -878,9 +919,11 @@ $('reset').addEventListener('click', async () => {
     S.mePw = '';
     resetCustomerState();
     if (sbOn){
+      const prices = {}; S.products.filter(p => !p.kind).forEach(p => prices[p.id] = p.price);
       await sb.from('sales').delete().neq('id','');
       await sb.from('customers').delete().neq('id','');
       await sb.from('members').delete().neq('name','');
+      await sb.from('settings').upsert({key:'app', value:{goal:S.goal, prices, active_cust:S.cust}, updated_at:new Date().toISOString()});
     }
     delete b.dataset.arm; b.textContent='Reset all';
     persist(); show(); window.scrollTo(0,0); toast('Reset complete · all data cleared');
