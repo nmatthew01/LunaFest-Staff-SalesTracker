@@ -29,6 +29,7 @@ h2{margin:22px 2px 8px;font-size:18px;font-weight:700;letter-spacing:.03em;text-
 .accts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .acct{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px 12px;display:flex;flex-direction:column;align-items:center;gap:8px;cursor:pointer;text-align:center}
 .acct:active{background:var(--bg)}
+.acct.picked{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
 .acct b{font-size:18px;font-weight:700}
 .acct small{color:var(--soft);font-size:14px}
 .av{width:44px;height:44px;border-radius:50%;border:2px solid #f2c14e;background:#f2c14e!important;color:#1b1f25!important;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:20px;flex:none}
@@ -36,7 +37,7 @@ h2{margin:22px 2px 8px;font-size:18px;font-weight:700;letter-spacing:.03em;text-
 .addrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .addrow input{flex:1 1 130px;min-width:0;padding:11px 12px;border-radius:var(--rs);border:1px solid var(--line);background:var(--surface)}
 .addrow button{flex:0 0 auto;border:0;border-radius:var(--rs);padding:11px 18px;background:var(--plus);color:#fff;font-weight:700;cursor:pointer}
-.pwbox{margin-top:14px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px}
+.pwbox{margin-top:14px;background:var(--surface);border:1px solid var(--accent);border-radius:var(--r);padding:12px}
 .pwbox-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
 .pwbox-top b{font-size:17px}
 .pwbox-row{display:flex;gap:8px}
@@ -168,7 +169,7 @@ u.you{background:var(--accent)}u.bot{background:var(--btn)}
 
   <section class="login hide" id="login">
     <h1>Who’s selling today?</h1>
-    <p>Pick your account and enter your password so your sales are logged under your name.</p>
+    <p>Tap your name and enter your password so your sales are logged under your account.</p>
     <div class="accts" id="accts"></div>
 
     <div class="pwbox hide" id="pwbox">
@@ -364,7 +365,7 @@ function sell(pid, d){
 
 function login(name, pw){
   S.me = name;
-  S.mePw = String(pw ?? '');
+  S.mePw = String(pw ?? '').trim();
   loginTarget = null;
   $('pwbox').classList.add('hide');
   $('pwinput').value = '';
@@ -384,7 +385,8 @@ function show(){
 function renderLogin(){
   $('accts').innerHTML = S.accounts.map(n => {
     const st = stats(n);
-    return `<button class="acct" data-login="${esc(n)}">${avatar(n)}<b>${esc(n)}</b><small>${st.u} pcs · ${short(st.r)}</small></button>`;
+    const picked = loginTarget === n ? ' picked' : '';
+    return `<button class="acct${picked}" data-login="${esc(n)}">${avatar(n)}<b>${esc(n)}</b><small>${st.u} pcs · ${short(st.r)}</small></button>`;
   }).join('');
 }
 
@@ -598,18 +600,18 @@ async function syncNow(){
     const pending = S.pendingAccounts.filter(n => !remoteNames.includes(n));
     S.accounts = [...remoteNames, ...pending];
     const nextPasswords = {};
-    mems.forEach(m => { nextPasswords[m.name] = String(m.password ?? ''); });
-    pending.forEach(n => { nextPasswords[n] = String(S.passwords[n] ?? ''); });
+    mems.forEach(m => { nextPasswords[m.name] = String(m.password ?? '').trim(); });
+    pending.forEach(n => { nextPasswords[n] = String(S.passwords[n] ?? '').trim(); });
     S.passwords = nextPasswords;
 
-    // Kick out current session if account was deleted OR password was changed in Supabase/Sheets
+    // Kick out current session if account was deleted, password is empty, or password changed in Supabase/Sheets
     if (S.me){
-      const expectedPw = S.passwords[S.me];
-      if (!S.accounts.includes(S.me) || String(S.mePw ?? '') !== String(expectedPw ?? '')){
+      const expectedPw = String(S.passwords[S.me] ?? '').trim();
+      if (!S.accounts.includes(S.me) || !expectedPw || String(S.mePw ?? '').trim() !== expectedPw){
         const kickedName = S.me;
         S.me = null;
         S.mePw = '';
-        toast('Password changed for ' + kickedName + '. Please sign in again.', 3500);
+        toast('Password updated for ' + kickedName + '. Please sign in again.', 3500);
       }
     }
 
@@ -626,7 +628,7 @@ async function syncNow(){
     const dc = Object.entries(S.custs).filter(([, c]) => c.sync === false);
     if (dc.length) await q(sb.from('customers').upsert(dc.map(([id, c]) => ({id, name:c.name, discount_pct:c.disc, reward_source:c.src, reward_kind:c.kind, reward_n:c.n, updated_at:new Date().toISOString()}))));
     if (pending.length){
-      await q(sb.from('members').upsert(pending.map(name => ({name, password: String(S.passwords[name] ?? '')}))));
+      await q(sb.from('members').upsert(pending.map(name => ({name, password: String(S.passwords[name] ?? '').trim()}))));
       S.pendingAccounts = [];
     }
     if (S.setDirty || !set){
@@ -657,14 +659,9 @@ function initSB(){
 /* ---------- events ---------- */
 $('accts').addEventListener('click', e => {
   const b = e.target.closest('[data-login]'); if (!b) return;
-  const name = b.dataset.login;
-  const savedPw = String(S.passwords[name] ?? '');
-  if (!savedPw){
-    login(name, '');
-    return;
-  }
-  loginTarget = name;
-  $('pwwho').textContent = name;
+  loginTarget = b.dataset.login;
+  renderLogin();
+  $('pwwho').textContent = loginTarget;
   $('pwinput').value = '';
   $('pwbox').classList.remove('hide');
   $('pwinput').focus();
@@ -673,18 +670,27 @@ $('accts').addEventListener('click', e => {
 async function submitPassword(){
   if (!loginTarget) return;
   const name = loginTarget;
-  const entered = $('pwinput').value;
-  // Pull latest password from Supabase before verifying so Sheet changes apply immediately
-  if (sbOn && !sbBusy){
+  const entered = $('pwinput').value.trim();
+  if (!entered){
+    toast('Enter your password');
+    $('pwinput').focus();
+    return;
+  }
+  // Fetch latest password from Supabase before verifying so Sheet edits take effect immediately
+  if (sbOn){
     try {
       const res = await sb.from('members').select('password').eq('name', name).maybeSingle();
       if (!res.error && res.data){
-        S.passwords[name] = String(res.data.password ?? '');
+        S.passwords[name] = String(res.data.password ?? '').trim();
         persist();
       }
     } catch(e){}
   }
-  const actual = String(S.passwords[name] ?? '');
+  const actual = String(S.passwords[name] ?? '').trim();
+  if (!actual){
+    toast('No password set for ' + name + ' in Supabase / Sheets');
+    return;
+  }
   if (entered === actual){
     login(name, entered);
   } else {
@@ -694,7 +700,12 @@ async function submitPassword(){
 }
 $('pwbtn').addEventListener('click', submitPassword);
 $('pwinput').addEventListener('keydown', e => { if (e.key === 'Enter') submitPassword(); });
-$('pwcancel').addEventListener('click', () => { loginTarget = null; $('pwbox').classList.add('hide'); $('pwinput').value = ''; });
+$('pwcancel').addEventListener('click', () => {
+  loginTarget = null;
+  $('pwbox').classList.add('hide');
+  $('pwinput').value = '';
+  renderLogin();
+});
 
 function addMember(){
   const n = $('newname').value.trim().replace(/\s+/g,' ');
@@ -865,7 +876,7 @@ cv.addEventListener('pointerdown', e => {
 });
 resetBall(); bdrawc(); bdraw();
 
-if (S.me && !S.accounts.includes(S.me)) S.me = null;
+if (S.me && (!S.accounts.includes(S.me) || !String(S.mePw ?? '').trim())){ S.me = null; S.mePw = ''; }
 buildCols(); buildOffers(); show(); initSB();
 </script>
 </body>
