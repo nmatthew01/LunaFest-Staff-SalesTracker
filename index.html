@@ -33,9 +33,16 @@ h2{margin:22px 2px 8px;font-size:18px;font-weight:700;letter-spacing:.03em;text-
 .acct small{color:var(--soft);font-size:14px}
 .av{width:44px;height:44px;border-radius:50%;border:2px solid #f2c14e;background:#f2c14e!important;color:#1b1f25!important;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:20px;flex:none}
 .av.sm{width:40px;height:40px;font-size:18px}
-.addrow{display:flex;gap:8px;margin-top:14px}
-.addrow input{flex:1;min-width:0;padding:11px 12px;border-radius:var(--rs);border:1px solid var(--line);background:var(--surface)}
-.addrow button{border:0;border-radius:var(--rs);padding:0 18px;background:var(--plus);color:#fff;font-weight:700;cursor:pointer}
+.addrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.addrow input{flex:1 1 130px;min-width:0;padding:11px 12px;border-radius:var(--rs);border:1px solid var(--line);background:var(--surface)}
+.addrow button{flex:0 0 auto;border:0;border-radius:var(--rs);padding:11px 18px;background:var(--plus);color:#fff;font-weight:700;cursor:pointer}
+.pwbox{margin-top:14px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px}
+.pwbox-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.pwbox-top b{font-size:17px}
+.pwbox-row{display:flex;gap:8px}
+.pwbox-row input{flex:1;min-width:0;padding:10px 12px;border-radius:var(--rs);border:1px solid var(--line);background:var(--bg)}
+.pwbox-row input:focus,.addrow input:focus{outline:2px solid var(--accent)}
+.pwbox-row button{border:0;border-radius:var(--rs);padding:0 16px;background:var(--plus);color:#fff;font-weight:700;cursor:pointer}
 
 /* goal + hero */
 .goalbar{position:relative;height:36px;border-radius:var(--r);background:var(--track);overflow:hidden}
@@ -127,12 +134,9 @@ u.you{background:var(--accent)}u.bot{background:var(--btn)}
 
 .dn{font-size:13px;color:var(--accent);font-weight:700;text-align:center}.dn:empty{display:none}
 .cust{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px}
-.crow{display:flex;align-items:stretch;gap:8px;margin-bottom:10px}
+.crow{display:flex;gap:8px;margin-bottom:10px}
 .crow input{flex:1;min-width:0;background:var(--bg);border:1px solid var(--line);border-radius:var(--rs);padding:9px 10px;font-weight:700}
 .crow input:focus{outline:2px solid var(--accent)}
-.cbtns{display:flex;flex-direction:column;gap:6px;flex:none;width:132px}
-.cbtns .sw{width:100%;text-align:center;display:block}
-#cprint{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
 #csrc{font-size:16px}
 .clr{margin-top:10px;background:none;border:0;color:var(--soft);text-decoration:underline;cursor:pointer;padding:0;font-size:14px}
 .offer{background:#3a2a20;border:1px solid #b0552b;border-radius:var(--r);padding:10px;margin-bottom:8px}
@@ -164,10 +168,23 @@ u.you{background:var(--accent)}u.bot{background:var(--btn)}
 
   <section class="login hide" id="login">
     <h1>Who’s selling today?</h1>
-    <p>Pick your account so your sales are logged under your name.</p>
+    <p>Pick your account and enter your password so your sales are logged under your name.</p>
     <div class="accts" id="accts"></div>
+
+    <div class="pwbox hide" id="pwbox">
+      <div class="pwbox-top">
+        <span>Sign in as <b id="pwwho"></b></span>
+        <button class="clr" id="pwcancel" style="margin:0">Cancel</button>
+      </div>
+      <div class="pwbox-row">
+        <input id="pwinput" type="password" placeholder="Enter password" aria-label="Account password">
+        <button id="pwbtn">Sign in</button>
+      </div>
+    </div>
+
     <div class="addrow">
-      <input id="newname" maxlength="20" placeholder="Add a new member" aria-label="New member name">
+      <input id="newname" maxlength="20" placeholder="New member name" aria-label="New member name">
+      <input id="newpw" type="password" maxlength="40" placeholder="Set password" aria-label="New member password">
       <button id="addbtn">Add</button>
     </div>
     <p class="note sb-stat" id="sb-login-stat" style="margin-top:16px"></p>
@@ -197,13 +214,7 @@ u.you{background:var(--accent)}u.bot{background:var(--btn)}
 
     <h2>Current customer</h2>
     <div class="cust">
-      <div class="crow">
-        <input id="cname" maxlength="24" aria-label="Customer name">
-        <div class="cbtns">
-          <button type="button" class="sw" id="cnext">Next customer</button>
-          <button type="button" class="sw" id="cprint">Print check</button>
-        </div>
-      </div>
+      <div class="crow"><input id="cname" maxlength="24" aria-label="Customer name"><button class="sw" id="cnext">Next customer</button></div>
       <div class="kv">
         <div><small>Active discount</small><b id="cdisc">0%</b></div>
         <div><small>Reward from</small><b id="csrc">None</b></div>
@@ -264,9 +275,10 @@ window.SUPABASE_CONFIG = {
 <script>
 const KEY = 'salesTrackerLive2';
 const defaults = {
-  me: null, goal: 5000000, best: 0,
+  me: null, mePw: '', goal: 5000000, best: 0,
   cust: {id:'c1', num:1, name:'Customer 1', disc:0, src:'', kind:'', n:0},
   accounts: [],
+  passwords: {},
   pendingAccounts: [],
   products: [
     {id:'bg', name:'Boardgame', emoji:'🎲', price:40000},
@@ -283,6 +295,8 @@ const uid = () => (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx
 let S = JSON.parse(JSON.stringify(defaults));
 try { const raw = localStorage.getItem(KEY); if (raw) S = Object.assign(S, JSON.parse(raw)); } catch(e){}
 S.pendingAccounts = S.pendingAccounts || [];
+S.passwords = S.passwords || {};
+if (S.mePw == null) S.mePw = '';
 defaults.products.forEach(d => { if (!S.products.some(p => p.id === d.id)) S.products.push(Object.assign({}, d)); });
 S.products.forEach(p => {
   const d = defaults.products.find(x => x.id === p.id);
@@ -292,7 +306,7 @@ S.products.forEach(p => {
 S.cust.id = String(S.cust.id); S.cust.num = S.cust.num || (Number(S.cust.id.replace(/\D/g,'')) || 1);
 S.custs = S.custs || {};
 S.log.forEach(e => { if (!e.id){ e.id = uid(); e.synced = false; } if (e.cid != null) e.cid = String(e.cid); });
-let sb = null, sbOn = false, sbBusy = false, sbTimer = null, sbPoll = null;
+let sb = null, sbOn = false, sbBusy = false, sbTimer = null, sbPoll = null, loginTarget = null;
 function persist(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} }
 function regCust(){
   const c = S.cust, o = S.custs[c.id], f = x => JSON.stringify([x.name, x.disc, x.src, x.kind, x.n]);
@@ -348,8 +362,12 @@ function sell(pid, d){
   toast('+' + n + ' ' + p.name + (!offer && c.disc ? ' · ' + c.disc + '% off the total' : (disc ? ' · ' + disc + '% off' : '')));
 }
 
-function login(name){
+function login(name, pw){
   S.me = name;
+  S.mePw = String(pw ?? '');
+  loginTarget = null;
+  $('pwbox').classList.add('hide');
+  $('pwinput').value = '';
   if (S.cust.disc || S.log.some(e => e.cid === S.cust.id)) newCustomer(true); else save();
   show();
   window.scrollTo(0,0);
@@ -517,86 +535,13 @@ $('cname').addEventListener('input', e => { S.cust.name = e.target.value.trim() 
 $('cnext').addEventListener('click', () => newCustomer());
 $('cclear').addEventListener('click', () => { $('msb').value = ''; clearReward(); });
 
-/* ---------- new customer + RawBT print check ---------- */
+/* ---------- new customer ---------- */
 function newCustomer(silent){
   const num = (S.cust.num || 1) + 1;
   S.cust = {id:uid(), num, name:'Customer ' + num, disc:0, src:'', kind:'', n:0};
   syncCust(); $('msb').value = ''; save(); render();
   if (!silent) toast('New customer. Offers reset');
 }
-
-function printOrderToRawBT(){
-  const cu = S.cust;
-  const cl = S.log.filter(e => e.cid === cu.id);
-  if (!cl.length){
-    toast('No items logged for ' + cu.name);
-    return;
-  }
-
-  const grouped = new Map();
-  cl.forEach(e => {
-    const cur = grouped.get(e.pid) || { pid: e.pid, qty: 0, netTotal: 0, listTotal: 0 };
-    cur.qty += e.d;
-    cur.netTotal += eff(e);
-    cur.listTotal += e.d * e.price;
-    grouped.set(e.pid, cur);
-  });
-
-  const activeItems = [...grouped.values()].filter(x => x.qty > 0);
-  if (!activeItems.length){
-    toast('No active items to print');
-    return;
-  }
-
-  const W = 32; // 58mm thermal paper width
-  const line = '-'.repeat(W) + '\n';
-  const lr = (left, right) => {
-    const gap = Math.max(1, W - left.length - right.length);
-    return left + ' '.repeat(gap) + right + '\n';
-  };
-  const center = txt => ' '.repeat(Math.max(0, Math.floor((W - txt.length) / 2))) + txt + '\n';
-
-  const now = new Date();
-  const dateStr = now.toLocaleDateString('id-ID', { day: '2-digit', month: 'short' }) + ' ' + fmtTime(now.getTime());
-  const grandTotal = activeItems.reduce((a, x) => a + x.netTotal, 0);
-  const totalSaved = activeItems.reduce((a, x) => a + (x.listTotal - x.netTotal), 0);
-
-  let receipt = '';
-  receipt += center('LUNAFEST');
-  receipt += center('SALES RECEIPT');
-  receipt += line;
-  receipt += lr('Cust : ' + cu.name.slice(0, 14), dateStr);
-  receipt += `Staff: ${(S.me || '-').slice(0, 24)}\n`;
-  if (cu.disc > 0) receipt += `Disc : ${cu.disc}% (${cu.src})\n`;
-  receipt += line;
-
-  activeItems.forEach(item => {
-    const p = prod(item.pid) || { name: item.pid };
-    const priceStr = 'Rp' + dot(item.netTotal);
-    const label = `${p.name} x${item.qty}`;
-    if (label.length + priceStr.length + 1 <= W){
-      receipt += lr(label, priceStr);
-    } else {
-      receipt += label.slice(0, W) + '\n';
-      receipt += lr('', priceStr);
-    }
-  });
-
-  receipt += line;
-  if (totalSaved > 0){
-    receipt += lr('Saved:', '-Rp' + dot(totalSaved));
-  }
-  receipt += lr('TOTAL:', 'Rp' + dot(grandTotal));
-  receipt += line;
-  receipt += center('Terima kasih sudah order!');
-  receipt += '\n\n\n\n';
-
-  const encodedText = encodeURIComponent(receipt);
-  const intentUrl = `intent:${encodedText}#Intent;scheme=rawbt;package=ru.a402d.rawbtprinter;end;`;
-  window.location.href = intentUrl;
-}
-
-$('cprint').addEventListener('click', printOrderToRawBT);
 
 /* ---------- Supabase sync ---------- */
 const SUPABASE_URL = ((window.SUPABASE_CONFIG || {}).url || '').trim();
@@ -633,7 +578,7 @@ async function syncNow(){
     const [sales, custs, mems, sets] = await Promise.all([
       q(sb.from('sales').select('*').order('created_at', {ascending:false}).limit(5000)),
       q(sb.from('customers').select('*').limit(5000)),
-      q(sb.from('members').select('name')),
+      q(sb.from('members').select('name,password')),
       q(sb.from('settings').select('*').eq('key', 'app'))
     ]);
     // 1. Pull sales: Supabase wins for synced rows; unsynced local rows stay
@@ -648,11 +593,25 @@ async function syncNow(){
     Object.keys(S.custs).forEach(id => { if (S.custs[id].sync !== false && !remCustIds.has(id)) delete S.custs[id]; });
     custs.forEach(r => { const l = S.custs[r.id]; if (!l || l.sync !== false) S.custs[r.id] = {name:r.name, disc:Number(r.discount_pct), src:r.reward_source || '', kind:r.reward_kind || '', n:r.reward_n || 0, sync:true}; });
 
-    // 3. Pull members: Supabase is source of truth (never re-upload deleted members)
+    // 3. Pull members & passwords: Supabase is source of truth
     const remoteNames = mems.map(m => m.name);
     const pending = S.pendingAccounts.filter(n => !remoteNames.includes(n));
     S.accounts = [...remoteNames, ...pending];
-    if (S.me && !S.accounts.includes(S.me)) S.me = null;
+    const nextPasswords = {};
+    mems.forEach(m => { nextPasswords[m.name] = String(m.password ?? ''); });
+    pending.forEach(n => { nextPasswords[n] = String(S.passwords[n] ?? ''); });
+    S.passwords = nextPasswords;
+
+    // Kick out current session if account was deleted OR password was changed in Supabase/Sheets
+    if (S.me){
+      const expectedPw = S.passwords[S.me];
+      if (!S.accounts.includes(S.me) || String(S.mePw ?? '') !== String(expectedPw ?? '')){
+        const kickedName = S.me;
+        S.me = null;
+        S.mePw = '';
+        toast('Password changed for ' + kickedName + '. Please sign in again.', 3500);
+      }
+    }
 
     // 4. Pull settings
     const set = sets[0] && sets[0].value;
@@ -667,7 +626,7 @@ async function syncNow(){
     const dc = Object.entries(S.custs).filter(([, c]) => c.sync === false);
     if (dc.length) await q(sb.from('customers').upsert(dc.map(([id, c]) => ({id, name:c.name, discount_pct:c.disc, reward_source:c.src, reward_kind:c.kind, reward_n:c.n, updated_at:new Date().toISOString()}))));
     if (pending.length){
-      await q(sb.from('members').upsert(pending.map(name => ({name}))));
+      await q(sb.from('members').upsert(pending.map(name => ({name, password: String(S.passwords[name] ?? '')}))));
       S.pendingAccounts = [];
     }
     if (S.setDirty || !set){
@@ -696,21 +655,76 @@ function initSB(){
 }
 
 /* ---------- events ---------- */
-$('accts').addEventListener('click', e => { const b = e.target.closest('[data-login]'); if (b) login(b.dataset.login); });
+$('accts').addEventListener('click', e => {
+  const b = e.target.closest('[data-login]'); if (!b) return;
+  const name = b.dataset.login;
+  const savedPw = String(S.passwords[name] ?? '');
+  if (!savedPw){
+    login(name, '');
+    return;
+  }
+  loginTarget = name;
+  $('pwwho').textContent = name;
+  $('pwinput').value = '';
+  $('pwbox').classList.remove('hide');
+  $('pwinput').focus();
+});
+
+async function submitPassword(){
+  if (!loginTarget) return;
+  const name = loginTarget;
+  const entered = $('pwinput').value;
+  // Pull latest password from Supabase before verifying so Sheet changes apply immediately
+  if (sbOn && !sbBusy){
+    try {
+      const res = await sb.from('members').select('password').eq('name', name).maybeSingle();
+      if (!res.error && res.data){
+        S.passwords[name] = String(res.data.password ?? '');
+        persist();
+      }
+    } catch(e){}
+  }
+  const actual = String(S.passwords[name] ?? '');
+  if (entered === actual){
+    login(name, entered);
+  } else {
+    toast('Wrong password for ' + name);
+    $('pwinput').select();
+  }
+}
+$('pwbtn').addEventListener('click', submitPassword);
+$('pwinput').addEventListener('keydown', e => { if (e.key === 'Enter') submitPassword(); });
+$('pwcancel').addEventListener('click', () => { loginTarget = null; $('pwbox').classList.add('hide'); $('pwinput').value = ''; });
+
 function addMember(){
   const n = $('newname').value.trim().replace(/\s+/g,' ');
+  const pw = $('newpw').value.trim();
   if (!n) return;
   const ex = S.accounts.find(a => a.toLowerCase() === n.toLowerCase());
-  if (!ex){
-    S.accounts.push(n);
-    if (!S.pendingAccounts.includes(n)) S.pendingAccounts.push(n);
+  if (ex){
+    toast('Member already exists · tap their card to sign in');
+    $('newname').value = '';
+    $('newpw').value = '';
+    return;
   }
-  $('newname').value = ''; login(ex || n);
+  if (!pw){
+    toast('Enter a password for ' + n);
+    $('newpw').focus();
+    return;
+  }
+  S.accounts.push(n);
+  S.passwords[n] = pw;
+  if (!S.pendingAccounts.includes(n)) S.pendingAccounts.push(n);
+  $('newname').value = '';
+  $('newpw').value = '';
+  login(n, pw);
 }
 $('addbtn').addEventListener('click', addMember);
-$('newname').addEventListener('keydown', e => { if (e.key === 'Enter') addMember(); });
+$('newname').addEventListener('keydown', e => { if (e.key === 'Enter') $('newpw').focus(); });
+$('newpw').addEventListener('keydown', e => { if (e.key === 'Enter') addMember(); });
 $('switch').addEventListener('click', () => {
   S.me = null;
+  S.mePw = '';
   save();
   show();
   window.scrollTo(0,0);
@@ -744,8 +758,10 @@ $('reset').addEventListener('click', async () => {
     S.log = [];
     S.custs = {};
     S.accounts = [];
+    S.passwords = {};
     S.pendingAccounts = [];
     S.me = null;
+    S.mePw = '';
     S.cust = {id:uid(), num:1, name:'Customer 1', disc:0, src:'', kind:'', n:0};
     if (sbOn){
       await sb.from('sales').delete().neq('id','');
