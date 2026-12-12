@@ -239,7 +239,7 @@ u.you{background:var(--accent)}u.bot{background:var(--btn)}
     <div class="menu" id="cols"></div>
 
     <h2>Game offers</h2>
-    <p class="note" style="margin:0 2px 8px">Maximum discount is 20%. Moonshine bypasses the limit. Game entries are never discounted.</p>
+    <p class="note" style="margin:0 2px 8px">Maximum discount is 25%. Moonshine bypasses the limit. Game entries are never discounted.</p>
     <div id="offers"></div>
 
     <details class="card"><summary>My performance</summary><div class="in" id="d-me"></div></details>
@@ -564,14 +564,14 @@ function buildOffers(){
     ${oRow('bf','With a friend','Rp8.000 each (−20%) · counts as 2 people')}
   </div>
   <div class="offer">${oHead('mg','Moonball')}
-    <small class="ot">1 goal = 5 pts, and each pt = 1% off any product (max 20%). Rp5.000 per throw · 5 throws = Rp15.000.</small>
+    <small class="ot">1 goal = 5 pts, and each pt = 1% off any product (max 25%). Rp5.000 per throw · 5 throws = Rp15.000.</small>
     <div class="lbl">1. Pick the goals scored. This sets the customer discount.</div>
-    <div class="tiers">${[1,2,3,4].map(n => `<button class="tier" data-tier="mg:${n}">${n} · ${n*5}%</button>`).join('')}</div>
+    <div class="tiers">${[1,2,3,4,5].map(n => `<button class="tier" data-tier="mg:${n}">${n} · ${n*5}%</button>`).join('')}</div>
     <div class="lbl">2. Then log the game.</div>
     ${oRow('mg','Per throw','Rp5.000 · 5 throws = Rp15.000','Throws')}
   </div>
   <div class="offer">${oHead('ms','Moonshine')}
-    <small class="ot">Unlimited play. Each pt = 1% off, up to 100%. It bypasses the 20% cap, and entries are never discounted.</small>
+    <small class="ot">Unlimited play. Each pt = 1% off, up to 100%. It bypasses the 25% cap, and entries are never discounted.</small>
     <div class="lbl">1. Pick the points reached. This sets the customer discount.</div>
     <div class="tiers">${TIERS.map(n => `<button class="tier" data-tier="ms:${n}">${n}%</button>`).join('')}</div>
     <div class="lbl">Or type the bounces (rounded down to a tier)</div>
@@ -585,7 +585,7 @@ function setReward(kind, n, force){
   const c = S.cust;
   if (!force && c.kind === kind && c.n === n){ clearReward(); return; }
   c.kind = kind; c.n = n;
-  c.disc = kind === 'mg' ? Math.min(20, n*5) : Math.min(100, n);
+  c.disc = kind === 'mg' ? Math.min(25, n*5) : Math.min(100, n);
   c.src = kind === 'mg' ? `Moonball · ${n} goal${n>1?'s':''}` : `Moonshine · ${n} pts`;
   saveCust(true); render(); toast(c.disc + '% discount for ' + c.name);
 }
