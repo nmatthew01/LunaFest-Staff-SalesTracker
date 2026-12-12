@@ -296,7 +296,7 @@ const defaults = {
     {id:'bb', name:'Moonball Bounceback', emoji:'🏀', price:140000},
     {id:'bs', name:'Boardgame (solo)', emoji:'♟️', price:10000, kind:'offer', demo:'board'},
     {id:'bf', name:'Boardgame (with friend)', emoji:'♟️', price:10000, paid:8000, units:2, dnote:20, kind:'offer', demo:'board'},
-    {id:'mg', name:'Moonball game', emoji:'🌙', price:15000, kind:'offer', demo:'bounce'},
+    {id:'mg', name:'Moonball game', emoji:'🌙', price:5000, kind:'offer', demo:'bounce'},
     {id:'ms', name:'Moonshine entry', emoji:'✨', price:10000, kind:'offer', demo:'bounce'}
   ],
   log: []
@@ -378,7 +378,17 @@ function sell(pid, d){
     o.undone = true; o.synced = false;
     S.log.unshift({id:uid(), synced:false, t:Date.now(), member:who, pid, d:-o.d, price:o.price, paid:o.paid, disc:o.disc, cid:o.cid, cust:o.cust});
     let note = '';
-    if ((pid === 'mg' || pid === 'ms') && c.kind === pid){
+    if (pid === 'mg'){
+      const rem = S.log.reduce((a,e) => a + (e.pid === 'mg' && e.cid === c.id ? e.d : 0), 0);
+      if (rem === 0 && c.kind === 'mg'){
+        Object.assign(c, {disc:0, src:'', kind:'', n:0});
+        $('msb').value = '';
+        note = ' · discount reversed';
+        saveCust(true);
+      } else {
+        save(true);
+      }
+    } else if (pid === 'ms' && c.kind === 'ms'){
       Object.assign(c, {disc:0, src:'', kind:'', n:0});
       $('msb').value = '';
       note = ' · discount reversed';
@@ -390,11 +400,23 @@ function sell(pid, d){
   }
   if ((pid === 'mg' || pid === 'ms') && c.kind !== pid){ toast('Pick the discount first'); return; }
   const n = p.units || 1, offer = p.kind === 'offer';
-  const disc = offer ? (p.dnote || 0) : 0;
-  const paid = offer ? (p.paid ?? p.price) : p.price;
+  let disc = offer ? (p.dnote || 0) : 0;
+  let paid = offer ? (p.paid ?? p.price) : p.price;
+  let extraNote = '';
+
+  // Moonball game: Rp5.000 each; every 5th throw for the same customer adjusts total to Rp15.000 (5k, 10k, 15k, 20k, 15k)
+  if (pid === 'mg'){
+    const prevMg = S.log.reduce((a,e) => a + (e.pid === 'mg' && e.cid === c.id ? e.d : 0), 0);
+    if ((prevMg + n) % 5 === 0){
+      paid = 15000 - 4 * p.price; // 15000 - 20000 = -5000, making 5 throws = 15000
+      disc = 40;
+      extraNote = ' · 5-throw bundle (Rp15.000 total)';
+    }
+  }
+
   S.log.unshift({id:uid(), synced:false, t:Date.now(), member:who, pid, d:n, price:p.price, paid, disc, cid:c.id, cust:c.name});
   save(true); render();
-  toast('+' + n + ' ' + p.name + (!offer && c.disc ? ' · ' + c.disc + '% off the total' : (disc ? ' · ' + disc + '% off' : '')));
+  toast('+' + n + ' ' + p.name + (extraNote || (!offer && c.disc ? ' · ' + c.disc + '% off the total' : (disc ? ' · ' + disc + '% off' : ''))));
 }
 
 function resetCustomerState(){
@@ -542,11 +564,11 @@ function buildOffers(){
     ${oRow('bf','With a friend','Rp8.000 each (−20%) · counts as 2 people')}
   </div>
   <div class="offer">${oHead('mg','Moonball')}
-    <small class="ot">4 tries per game. 1 goal = 5 pts, and each pt = 1% off any product (max 20%).</small>
+    <small class="ot">1 goal = 5 pts, and each pt = 1% off any product (max 20%). Rp5.000 per throw · 5 throws = Rp15.000.</small>
     <div class="lbl">1. Pick the goals scored. This sets the customer discount.</div>
     <div class="tiers">${[1,2,3,4].map(n => `<button class="tier" data-tier="mg:${n}">${n} · ${n*5}%</button>`).join('')}</div>
     <div class="lbl">2. Then log the game.</div>
-    ${oRow('mg','Per game','Rp15.000 · 4 tries','Plays')}
+    ${oRow('mg','Per throw','Rp5.000 · 5 throws = Rp15.000','Throws')}
   </div>
   <div class="offer">${oHead('ms','Moonshine')}
     <small class="ot">Unlimited play. Each pt = 1% off, up to 100%. It bypasses the 20% cap, and entries are never discounted.</small>
